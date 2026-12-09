@@ -1,0 +1,7818 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>订单生产进度跟踪 · 智能大屏</title>
+<style>
+  :root{
+    --bg:#040f1f;
+    --panel:#081d36;
+    --panel2:#0a2647;
+    --line:#143a66;
+    --line-soft:rgba(80,150,220,.14);
+    --cyan:#3fd0ff;
+    --blue:#2f80ff;
+    --text:#d9ecff;
+    --sub:#7fa8c9;
+    --dim:#54748f;
+    --green:#1ee08a;
+    --amber:#ffb02e;
+    --red:#ff5b5b;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden}
+  body{
+    font-family:"Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;
+    color:var(--text);
+    background:
+      radial-gradient(ellipse at 50% -10%, rgba(30,100,200,.22), transparent 55%),
+      radial-gradient(ellipse at 85% 110%, rgba(15,80,170,.18), transparent 50%),
+      repeating-linear-gradient(0deg, rgba(70,140,220,.05) 0 1px, transparent 1px 42px),
+      repeating-linear-gradient(90deg, rgba(70,140,220,.05) 0 1px, transparent 1px 42px),
+      var(--bg);
+    display:flex;flex-direction:column;
+  }
+
+  /* ===== 顶部标题栏 ===== */
+  .screen-head{
+    flex:none;height:58px;display:flex;align-items:center;justify-content:space-between;
+    padding:0 22px;position:relative;
+    background:linear-gradient(180deg, rgba(16,58,110,.55), rgba(6,20,40,.1));
+    border-bottom:1px solid rgba(63,208,255,.25);
+  }
+  .screen-head::after{
+    content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;
+    background:linear-gradient(90deg,transparent,rgba(63,208,255,.8) 30%,rgba(47,128,255,.9) 50%,rgba(63,208,255,.8) 70%,transparent);
+    filter:blur(.4px);
+  }
+  .head-left{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--sub);letter-spacing:1px}
+  .head-left .mark{display:flex;gap:3px;align-items:center}
+  .head-left .mark i{width:4px;height:12px;background:var(--cyan);box-shadow:0 0 6px var(--cyan)}
+  .head-left .mark i:nth-child(2){height:9px;opacity:.7}
+  .head-left .mark i:nth-child(3){height:6px;opacity:.45}
+  .title-wrap{position:absolute;left:50%;top:0;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;height:58px;min-width:560px}
+  .title-bg{position:absolute;inset:6px 0;background:linear-gradient(90deg, rgba(20,80,160,0), rgba(28,100,190,.55) 25%, rgba(28,100,190,.55) 75%, rgba(20,80,160,0));clip-path:polygon(6% 0,94% 0,100% 100%,0 100%)}
+  .screen-title{position:relative;font-size:24px;font-weight:700;letter-spacing:6px;color:#eaf6ff;
+    text-shadow:0 0 14px rgba(63,208,255,.75),0 0 40px rgba(47,128,255,.5)}
+  .head-right{font-size:13px;color:var(--sub);letter-spacing:1px;display:flex;gap:14px;align-items:center;margin-left:auto}
+  .head-right .live{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);animation:blink 1.6s infinite}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+
+  /* ===== 主区域 ===== */
+  .main{flex:1;min-height:0;display:grid;grid-template-columns:clamp(440px,29vw,560px) minmax(0,1fr);gap:12px;padding:12px}
+
+  .card{
+    background:linear-gradient(180deg, rgba(14,44,84,.72), rgba(7,22,42,.82));
+    border:1px solid rgba(63,160,255,.28);
+    border-radius:6px;position:relative;display:flex;flex-direction:column;min-height:0;
+    box-shadow:inset 0 0 30px rgba(20,90,180,.12), 0 4px 18px rgba(0,0,0,.35);
+    min-width:0;
+  }
+  /* 四角科技感装饰 */
+  .card::before,.card::after{content:"";position:absolute;width:14px;height:14px;pointer-events:none}
+  .card::before{top:-1px;left:-1px;border-top:2px solid var(--cyan);border-left:2px solid var(--cyan)}
+  .card::after{bottom:-1px;right:-1px;border-bottom:2px solid var(--cyan);border-right:2px solid var(--cyan)}
+
+  .card-head{
+    flex:none;display:flex;align-items:center;gap:10px;padding:9px 14px;
+    background:linear-gradient(90deg, rgba(28,100,190,.5), rgba(28,100,190,.05) 70%);
+    border-bottom:1px solid rgba(63,160,255,.25);
+  }
+  .card-head h3{font-size:14px;font-weight:600;letter-spacing:2px;color:#eaf6ff;position:relative;padding-left:10px}
+  .card-head h3::before{content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);width:4px;height:14px;background:var(--cyan);box-shadow:0 0 6px var(--cyan)}
+  .card-head .hint{font-size:11px;color:var(--dim)}
+  .card-head .spacer{flex:1}
+  .legend{display:flex;gap:14px;font-size:11px;color:var(--sub);align-items:center}
+  .legend .item{display:flex;align-items:center;gap:5px}
+  .dot{width:10px;height:10px;border-radius:3px;display:inline-block}
+  .dot.d{background:var(--green);box-shadow:0 0 6px rgba(30,224,138,.6)}
+  .dot.p{background:rgba(63,208,255,.25);border:1px dashed var(--cyan)}
+  .dot.e{background:rgba(130,160,190,.25);border:1px solid rgba(130,160,190,.4)}
+  .dot.lg-g{background:var(--green)} .dot.lg-y{background:var(--amber)}
+  .dot.lg-b{background:var(--cyan)} .dot.lg-n{background:var(--dim)}
+  .dot.lg-plan{background:linear-gradient(180deg,#4f97ff,#2160d8)} .dot.lg-act{background:linear-gradient(180deg,#2be89a,#12965e)}
+  .dot.lg-subdone{background:linear-gradient(180deg,#ffc93c,#d98a10)}
+
+  /* ===== 左侧订单表 ===== */
+  .right-col{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1.62fr) minmax(0,1fr);gap:12px;min-height:0;min-width:0}
+  .table-wrap{flex:1;min-height:0;overflow:auto}
+  .table-wrap::-webkit-scrollbar{width:6px;height:6px}
+  .table-wrap::-webkit-scrollbar-thumb{background:rgba(63,160,255,.35);border-radius:3px}
+  .table-wrap::-webkit-scrollbar-track{background:rgba(255,255,255,.04)}
+
+  table{border-collapse:collapse;width:100%;font-size:12px;white-space:nowrap}
+  thead th{
+    position:sticky;top:0;z-index:2;
+    background:linear-gradient(180deg,#0e3a6e,#0a2b52);color:#cfe6ff;font-weight:600;letter-spacing:1px;
+    padding:8px 5px;text-align:left;border-bottom:1px solid rgba(63,160,255,.35);
+  }
+  tbody td{padding:8px 5px;border-bottom:1px solid var(--line-soft);text-align:left;color:var(--text)}
+  tr.data-row{cursor:pointer;transition:background .15s}
+  tr.data-row:nth-child(even){background:rgba(22,66,122,.35)}
+  tr.data-row:hover{background:rgba(63,160,255,.10)}
+  tr.data-row.selected{background:rgba(63,208,255,.14);box-shadow:inset 3px 0 0 var(--cyan),0 0 12px rgba(63,208,255,.18) inset}
+  .order-id{font-weight:400;color:var(--text)}
+  .due{color:var(--text)}
+  .empty{color:var(--dim)}
+
+  /* 全工序状态芯片：仅工序名，数据 hover 展开（工艺路径并集） */
+  .chain{display:flex;gap:1px;align-items:stretch}
+  .chip{display:flex;align-items:center;justify-content:center;gap:0;
+    font-size:10px;line-height:1.3;padding:4px 2px;border-radius:4px;min-width:26px;border:1px solid transparent;cursor:default}
+  .chip.done{background:rgba(30,224,138,.13);color:var(--green);border-color:rgba(30,224,138,.35)}
+  .chip.cur{background:rgba(255,176,46,.14);color:var(--amber);border-color:rgba(255,176,46,.4)}
+  .chip.plan{background:rgba(63,208,255,.13);color:var(--cyan);border-color:rgba(63,208,255,.35)}
+  .chip.none{background:rgba(130,160,190,.08);color:var(--dim);border-color:rgba(130,160,190,.2)}
+
+  /* 自定义多行 tooltip（hover 芯片时逐字段一行） */
+  #tip{position:fixed;z-index:99;pointer-events:none;display:none;
+    background:#0a2748;border:1px solid rgba(63,160,255,.5);border-radius:6px;
+    padding:8px 11px;font-size:11.5px;color:var(--text);line-height:1.7;
+    box-shadow:0 6px 20px rgba(0,0,0,.5);white-space:nowrap}
+  #tip .tp-t{color:var(--cyan);font-weight:600;margin-bottom:2px}
+  #tip .tp-r b{color:#cfe6ff;font-weight:600;display:inline-block;min-width:70px}
+
+  .status-tag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11px}
+  .st-done{color:var(--green)}
+  .st-run{color:var(--cyan)}
+  .st-plan{color:var(--amber)}
+  .st-none{color:var(--dim)}
+
+  .progress-cell{display:flex;align-items:center;gap:8px;justify-content:flex-start}
+  .bar{width:66px;height:7px;background:rgba(255,255,255,.08);border-radius:6px;overflow:hidden;flex:none;border:1px solid rgba(63,160,255,.2)}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),var(--green));border-radius:6px;box-shadow:0 0 8px rgba(30,224,138,.5)}
+  .pct{font-weight:700;color:var(--cyan);min-width:32px;font-size:11.5px}
+
+  /* 分页器（小号） */
+  .search-bar{flex:none;display:flex;gap:10px;align-items:center;padding:7px 12px;border-bottom:1px solid rgba(63,160,255,.2);font-size:11px;color:var(--sub)}
+  .search-bar label{display:flex;align-items:center;gap:5px}
+  .search-bar input{width:108px;background:rgba(10,32,60,.7);border:1px solid rgba(63,160,255,.35);border-radius:4px;color:var(--text);font-size:11px;padding:3px 6px;outline:none}
+  .search-bar input:focus{border-color:var(--cyan);box-shadow:0 0 6px rgba(63,208,255,.3)}
+  .search-bar button{background:rgba(16,58,110,.5);border:1px solid rgba(63,160,255,.35);border-radius:4px;color:#bfe0ff;font-size:11px;padding:3px 10px;cursor:pointer}
+  .search-bar button:hover{background:rgba(63,160,255,.25);border-color:var(--cyan)}
+
+  .pager{flex:none;display:flex;align-items:center;gap:6px;padding:6px 12px;border-top:1px solid rgba(63,160,255,.2);font-size:11px;color:var(--sub)}
+  .pager .total{margin-right:auto}
+  .pager button{min-width:20px;height:20px;padding:0 4px;border:1px solid rgba(63,160,255,.35);border-radius:3px;
+    background:rgba(16,58,110,.5);color:#bfe0ff;font-size:11px;cursor:pointer;line-height:1}
+  .pager button:hover:not(:disabled){background:rgba(63,160,255,.25);border-color:var(--cyan)}
+  .pager button.cur{background:rgba(63,208,255,.25);border-color:var(--cyan);color:#fff;font-weight:700;cursor:default}
+  .pager button:disabled{opacity:.35;cursor:default}
+  .pager select{background:rgba(16,58,110,.5);color:#bfe0ff;border:1px solid rgba(63,160,255,.35);border-radius:3px;font-size:11px;padding:1px 2px;outline:none}
+  /* 物料分页器：恒定高度钉在面板右下，不随物料数/空列表变化 */
+  #coilPager{min-height:32px;flex:none}
+
+  /* ===== 甘特图 ===== */
+  .gantt-area{flex:1;min-height:0;padding:8px 12px 10px;display:flex;overflow:hidden;position:relative}
+  .g-scroll{flex:1;min-width:0;overflow:auto}
+  .g-scroll::-webkit-scrollbar{width:6px;height:8px}
+  .g-scroll::-webkit-scrollbar-thumb{background:rgba(63,160,255,.35);border-radius:3px}
+  .g-grid{display:grid;grid-template-columns:96px repeat(var(--cols),var(--colw,minmax(88px,1fr)));grid-template-rows:26px repeat(var(--rows),minmax(0,1fr));min-width:100%;min-height:100%}
+  /* 横列最小 88px：日期再多也不挤压，排不下时 g-scroll 横向滚动；工序名列冻结 */
+  .g-head:first-child,.g-label{position:sticky;left:0;z-index:3;background:#0a2544}
+  .g-head:first-child{background:#0d2f58}
+  .g-zoom{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--sub)}
+  .g-zoom .gz-label{letter-spacing:1px}
+  .g-zoom input[type=range]{width:92px;height:4px;accent-color:var(--cyan);cursor:pointer;background:rgba(63,160,255,.2)}
+  .g-zoom .gz-val{min-width:34px;color:var(--cyan);font-weight:600}
+  .g-head{font-size:10.5px;color:var(--sub);text-align:center;padding:4px 2px;border-bottom:1px solid rgba(63,180,255,.38);border-right:1px solid rgba(63,160,255,.16);
+    background:rgba(16,60,120,.28);letter-spacing:1px;display:flex;align-items:center;justify-content:center}
+  .g-label{font-size:12px;padding:0 8px;border-bottom:1px solid rgba(80,160,230,.25);border-right:1px solid rgba(63,160,255,.16);
+    cursor:pointer;display:flex;flex-direction:column;justify-content:center;gap:1px;color:var(--text);transition:background .15s}
+  .g-label:hover{background:#123a66}
+  .g-label.active{background:#1a3f63;color:var(--cyan);font-weight:600;box-shadow:inset 3px 0 0 var(--cyan)}
+  .g-label .nums{font-size:10px;color:var(--sub);font-weight:400}
+  .g-cell{border-bottom:1px solid rgba(80,160,230,.25);border-right:1px solid rgba(63,160,255,.16);height:100%;display:flex;align-items:center;justify-content:center}
+  .block{width:82%;height:42%;min-height:18px;max-height:26px;border-radius:5px;font-size:10px;display:flex;align-items:center;justify-content:center;
+    cursor:pointer;letter-spacing:1px;transition:box-shadow .15s, transform .1s}
+  .block:hover{transform:scaleY(1.1)}
+  .block.actual{background:linear-gradient(180deg, rgba(30,224,138,.9), rgba(18,150,100,.85));color:#03230f;font-weight:600;
+    box-shadow:0 0 10px rgba(30,224,138,.45), inset 0 0 6px rgba(255,255,255,.25)}
+  .block.plan{background:rgba(63,208,255,.10);color:var(--cyan);border:1px dashed rgba(63,208,255,.75)}
+  .block.sel{outline:1px solid #fff;outline-offset:1px;box-shadow:0 0 14px rgba(63,208,255,.9)}
+  .block.empty{background:transparent;cursor:default;box-shadow:none;border:none;transform:none}
+  /* 跨列合并任务条：已排计划=蓝渐变、已产=绿渐变、已充当=黄渐变（无“充当”态） */
+  .g-bar{position:relative;z-index:2;align-self:start;justify-self:stretch;margin:0 4px;border-radius:4px;
+    font-size:10px;font-weight:600;display:flex;align-items:center;justify-content:center;letter-spacing:1px;
+    cursor:pointer;overflow:hidden;white-space:nowrap;transition:box-shadow .15s, filter .15s}
+  .g-bar:hover{filter:brightness(1.2);box-shadow:0 0 12px rgba(63,208,255,.5)}
+  .g-bar.plan{background:linear-gradient(180deg,#4f97ff,#2160d8);color:#eef5ff;box-shadow:0 0 8px rgba(47,128,255,.45)}
+  .g-bar.actual{background:linear-gradient(180deg,#2be89a,#12965e);color:#03230f;box-shadow:0 0 8px rgba(30,224,138,.4)}
+  .g-bar.subdone{background:linear-gradient(180deg,#ffc93c,#d98a10);color:#2e1a00;box-shadow:0 0 8px rgba(255,176,46,.5)}
+  .g-bar.sel{outline:1px solid #fff;outline-offset:1px;box-shadow:0 0 14px rgba(63,208,255,.9)}
+  /* 计划块联动物料行 = 虚拟物料标签 */
+  .tag-v{display:inline-block;margin-left:6px;padding:0 6px;border-radius:8px;font-size:10px;font-weight:400;letter-spacing:1px;
+    color:#ffd873;background:rgba(255,176,46,.14);border:1px solid rgba(255,176,46,.45)}
+
+  /* ===== 物料明细面板 ===== */
+  .panel-info{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;min-width:0;overflow:hidden}
+  .panel-info .pt-proc{font-size:13.5px;color:var(--cyan);font-weight:600;letter-spacing:1px;text-shadow:0 0 8px rgba(63,208,255,.4)}
+  .panel-info .pt-src{font-size:11px;color:var(--amber)}
+  .panel-info .pt-meta{font-size:11px;color:var(--sub)}
+  .panel-info .pt-meta b{color:#cfe6ff;font-weight:600}
+  .panel-body{flex:1;min-height:0;display:flex;flex-direction:column;padding:8px 12px 10px}
+  .panel-head{flex:none;display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:7px;font-size:12px;color:var(--sub)}
+  .panel-head h4{font-size:13.5px;color:var(--cyan);letter-spacing:1px;text-shadow:0 0 8px rgba(63,208,255,.4)}
+  .panel-head .src{font-size:11px;color:var(--amber)}
+  .panel-head .meta b{color:#cfe6ff;font-weight:600}
+  .summary{flex:none;display:flex;gap:10px;margin-bottom:7px}
+  .summary .box{background:linear-gradient(180deg, rgba(20,70,140,.4), rgba(10,30,60,.45));border:1px solid rgba(63,160,255,.3);
+    border-radius:4px;padding:4px 14px;font-size:11px;color:var(--sub);display:flex;align-items:baseline;gap:8px}
+  .summary .box b{font-size:16px}
+  .n-p{color:var(--cyan);text-shadow:0 0 8px rgba(63,208,255,.4)}
+  .n-d{color:var(--green);text-shadow:0 0 8px rgba(30,224,138,.4)}
+  .summary .box b{color:#eaf6ff}
+  .coil-wrap{flex:1;min-height:0;overflow:auto;border:1px solid rgba(63,160,255,.18);border-radius:4px}
+  .coil-wrap::-webkit-scrollbar{width:6px;height:6px}
+  .coil-wrap::-webkit-scrollbar-thumb{background:rgba(63,160,255,.35);border-radius:3px}
+  .coil-wrap table thead th{padding:6px 8px}
+  .coil-wrap tbody td{padding:6px 8px;border-bottom:1px solid var(--line-soft)}
+  .state-tag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11px}
+  .state-product{background:rgba(30,224,138,.13);color:var(--green);border:1px solid rgba(30,224,138,.35)}
+  .state-wip{background:rgba(63,208,255,.12);color:var(--cyan);border:1px solid rgba(63,208,255,.35)}
+  /* 计划明细状态胶囊：生产完成=绿、已充当=黄、生产中=蓝、已下发=浅蓝、未下发=灰 */
+  .sd-done{background:rgba(30,224,138,.14);color:var(--green);border:1px solid rgba(30,224,138,.4)}
+  .sd-sub{background:rgba(255,176,46,.16);color:var(--amber);border:1px solid rgba(255,176,46,.45)}
+  .sd-run{background:rgba(63,208,255,.14);color:var(--cyan);border:1px solid rgba(63,208,255,.4)}
+  .sd-sent{background:rgba(63,160,255,.12);color:#9fc3ff;border:1px solid rgba(63,160,255,.35)}
+  .sd-none{background:rgba(130,160,190,.12);color:var(--dim);border:1px solid rgba(130,160,190,.3)}
+</style>
+</head>
+<body>
+
+<!-- 顶部标题栏 -->
+<div class="screen-head">
+  <div class="head-left">
+    <span class="mark"><i></i><i></i><i></i></span>
+  </div>
+  <div class="title-wrap"><div class="title-bg"></div><div class="screen-title">订单生产进度跟踪</div></div>
+  <div class="head-right"><span class="live"></span><span id="clock">--</span></div>
+</div>
+
+<div class="main">
+
+  <!-- 左侧：订单概览 -->
+  <div class="card">
+    <div class="card-head">
+      <h3>订单概览</h3>
+      <span class="spacer"></span>
+      <div class="legend">
+        <span class="item"><span class="dot lg-g"></span>已产/已充当</span>
+        <span class="item"><span class="dot lg-y"></span>当前工序</span>
+        <span class="item"><span class="dot lg-b"></span>已排未产</span>
+        <span class="item"><span class="dot lg-n"></span>未排</span>
+      </div>
+    </div>
+    <div class="search-bar">
+      <label>销售订单号<input type="text" id="qSales" placeholder="模糊搜索"></label>
+      <label>行号<input type="text" id="qLine" placeholder="模糊搜索"></label>
+      <button id="qReset">重置</button>
+    </div>
+    <div class="table-wrap">
+      <table id="orderTable">
+        <thead>
+          <tr>
+            <th style="width:96px">销售订单号</th>
+            <th style="width:44px">行号</th>
+            <th style="width:54px">钢种</th>
+            <th style="width:58px">订单量(t)</th>
+            <th style="width:252px">全工序进度</th>
+            <th style="width:96px">整体进度</th>
+            <th style="width:62px">预计完工</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="pager" id="pager"></div>
+  </div>
+
+  <!-- 右侧：上甘特图 下物料明细 -->
+  <div class="right-col">
+    <div class="card">
+      <div class="card-head">
+        <h3>工序甘特图</h3>
+
+        <span class="spacer"></span>
+        <div class="g-zoom" title="拖动滑轴调节甘特单元格宽度">
+          <span class="gz-label">列宽</span>
+          <input type="range" id="ganttZoom" min="0" max="260" step="10" value="0">
+          <span class="gz-val" id="ganttZoomVal">自动</span>
+        </div>
+        <div class="legend">
+          <span class="item"><span class="dot lg-plan"></span>已排计划</span>
+          <span class="item"><span class="dot lg-act"></span>已产</span>
+          <span class="item"><span class="dot lg-subdone"></span>已充当</span>
+        </div>
+      </div>
+      <div class="gantt-area">
+        <div class="g-scroll"><div class="g-grid" id="ganttGrid"></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h3 id="panelTitle">工序物料明细</h3>
+        <span id="panelTitleInfo" class="panel-info"></span>
+      </div>
+      <div class="panel-body">
+        <div class="summary" id="panelSummary"></div>
+        <div class="coil-wrap">
+          <table id="coilTable">
+            <thead>
+              <tr>
+                <th>板坯/钢卷号</th>
+                <th>厚度(mm)</th>
+                <th>宽度(mm)</th>
+                <th>长度(mm)</th>
+                <th>状态</th>
+                <th>重量(t)</th>
+                <th>生产日期/预计</th>
+                <th>实际完工</th>
+                <th>生产机组</th>
+                <th>炉号</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="pager" id="coilPager"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="tip"></div>
+
+<script>
+/* ================= 示例数据（与 V2 原型一致） ================= */
+const PROCESS = ['连铸','热轧','开平','热处理','冷轧','酸轧','镀锌','连退','发运'];
+
+const ORDERS = [
+  {
+    "id": "O261101001",
+    "lineNo": "10",
+    "material": "HD-30558",
+    "grade": "Q235B",
+    "qty": 1200,
+    "route": [
+      "连铸",
+      "热轧",
+      "冷轧",
+      "酸轧",
+      "镀锌",
+      "连退",
+      "发运"
+    ],
+    "subs": [
+      {
+        "proc": "镀锌",
+        "date": "2026-11-30",
+        "state": "已充当",
+        "qty": 164
+      }
+    ],
+    "proc": {
+      "连铸": {
+        "plan": 0,
+        "done": 1200,
+        "planTime": "2026-11-20",
+        "actualTime": "2026-11-20"
+      },
+      "热轧": {
+        "plan": 0,
+        "done": 1200,
+        "planTime": "2026-11-22",
+        "actualTime": "2026-11-22"
+      },
+      "开平": null,
+      "热处理": null,
+      "冷轧": {
+        "plan": 0,
+        "done": 1200,
+        "planTime": "2026-11-25",
+        "actualTime": "2026-11-25"
+      },
+      "酸轧": {
+        "plan": 0,
+        "done": 1200,
+        "planTime": "2026-11-26",
+        "actualTime": "2026-11-26"
+      },
+      "镀锌": {
+        "plan": 320,
+        "done": 880,
+        "planTime": "2026-11-30",
+        "planEnd": "2026-12-03",
+        "actualTime": "—"
+      },
+      "连退": null,
+      "发运": null
+    },
+    "coils": [
+      {
+        "coil": "C2611-0001",
+        "spec": "2.0×1250",
+        "len": 2438,
+        "state": "成品",
+        "proc": "镀锌",
+        "weight": 182,
+        "plan": 0,
+        "done": 182,
+        "planTime": "2026-11-28",
+        "actualTime": "2026-11-28",
+        "furnace": "F2601",
+        "unit": "镀锌1线"
+      },
+      {
+        "coil": "C2611-0002",
+        "spec": "2.0×1250",
+        "len": 2500,
+        "state": "成品",
+        "proc": "镀锌",
+        "weight": 176,
+        "plan": 0,
+        "done": 176,
+        "planTime": "2026-11-28",
+        "actualTime": "2026-11-28",
+        "furnace": "F2601",
+        "unit": "镀锌1线"
+      },
+      {
+        "coil": "C2611-0003",
+        "spec": "2.0×1250",
+        "len": 2000,
+        "state": "在制品",
+        "proc": "镀锌",
+        "weight": 164,
+        "plan": 164,
+        "done": 0,
+        "planTime": "2026-11-30",
+        "sub": 164,
+        "subDate": "2026-11-30",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "镀锌1线"
+      },
+      {
+        "coil": "C2611-0004",
+        "spec": "2.2×1200",
+        "len": 0,
+        "state": "在制品",
+        "proc": "镀锌",
+        "weight": 156,
+        "plan": 156,
+        "done": 0,
+        "planTime": "2026-11-30",
+        "planEnd": "2026-12-02",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "镀锌2线"
+      },
+      {
+        "coil": "C2611-0005",
+        "spec": "2.2×1200",
+        "len": 3000,
+        "state": "在制品",
+        "proc": "酸轧",
+        "weight": 142,
+        "plan": 142,
+        "done": 0,
+        "planTime": "2026-11-29",
+        "planEnd": "2026-12-02",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "酸轧1线"
+      },
+      {
+        "coil": "SLX01连0",
+        "spec": "2.0×1250",
+        "len": 2438,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 660,
+        "plan": 0,
+        "done": 660,
+        "planTime": "2026-11-20",
+        "actualTime": "2026-11-20",
+        "furnace": "F2800",
+        "unit": "连铸1机"
+      },
+      {
+        "coil": "SLX01连1",
+        "spec": "2.2×1200",
+        "len": 2500,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 540,
+        "plan": 0,
+        "done": 540,
+        "planTime": "2026-11-20",
+        "actualTime": "2026-11-20",
+        "furnace": "F2801",
+        "unit": "连铸1机"
+      },
+      {
+        "coil": "CX01热0",
+        "spec": "2.0×1250",
+        "len": 2438,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 660,
+        "plan": 0,
+        "done": 660,
+        "planTime": "2026-11-22",
+        "actualTime": "2026-11-22",
+        "furnace": "F2800",
+        "unit": "热轧1线"
+      },
+      {
+        "coil": "CX01热1",
+        "spec": "2.2×1200",
+        "len": 2500,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 540,
+        "plan": 0,
+        "done": 540,
+        "planTime": "2026-11-22",
+        "actualTime": "2026-11-22",
+        "furnace": "F2801",
+        "unit": "热轧1线"
+      },
+      {
+        "coil": "CX01冷0",
+        "spec": "2.0×1250",
+        "len": 2438,
+        "state": "成品",
+        "proc": "冷轧",
+        "weight": 660,
+        "plan": 0,
+        "done": 660,
+        "planTime": "2026-11-25",
+        "actualTime": "2026-11-25",
+        "furnace": "F2800",
+        "unit": "冷轧1线"
+      },
+      {
+        "coil": "CX01冷1",
+        "spec": "2.2×1200",
+        "len": 2500,
+        "state": "成品",
+        "proc": "冷轧",
+        "weight": 540,
+        "plan": 0,
+        "done": 540,
+        "planTime": "2026-11-25",
+        "actualTime": "2026-11-25",
+        "furnace": "F2801",
+        "unit": "冷轧1线"
+      },
+      {
+        "coil": "CX01酸0",
+        "spec": "2.0×1250",
+        "len": 2438,
+        "state": "成品",
+        "proc": "酸轧",
+        "weight": 660,
+        "plan": 0,
+        "done": 660,
+        "planTime": "2026-11-26",
+        "actualTime": "2026-11-26",
+        "furnace": "F2800",
+        "unit": "酸轧1线"
+      },
+      {
+        "coil": "CX01酸1",
+        "spec": "2.2×1200",
+        "len": 2500,
+        "state": "成品",
+        "proc": "酸轧",
+        "weight": 540,
+        "plan": 0,
+        "done": 540,
+        "planTime": "2026-11-26",
+        "actualTime": "2026-11-26",
+        "furnace": "F2801",
+        "unit": "酸轧1线"
+      },
+      {
+        "coil": "CX01镀0",
+        "spec": "2.0×1250",
+        "len": 2438,
+        "state": "成品",
+        "proc": "镀锌",
+        "weight": 484,
+        "plan": 0,
+        "done": 484,
+        "planTime": "2026-11-30",
+        "actualTime": "2026-11-30",
+        "furnace": "F2800",
+        "unit": "镀锌1线"
+      },
+      {
+        "coil": "CX01镀1",
+        "spec": "2.2×1200",
+        "len": 2500,
+        "state": "成品",
+        "proc": "镀锌",
+        "weight": 396,
+        "plan": 0,
+        "done": 396,
+        "planTime": "2026-11-30",
+        "actualTime": "2026-11-30",
+        "furnace": "F2801",
+        "unit": "镀锌1线"
+      }
+    ]
+  },
+  {
+    "id": "O261101002",
+    "lineNo": "20",
+    "material": "HD-30561",
+    "grade": "Q355B",
+    "qty": 860,
+    "route": [
+      "连铸",
+      "热轧",
+      "开平",
+      "酸轧",
+      "发运"
+    ],
+    "subs": [
+      {
+        "proc": "开平",
+        "date": "2026-11-26",
+        "state": "已充当",
+        "qty": 260
+      }
+    ],
+    "proc": {
+      "连铸": {
+        "plan": 0,
+        "done": 860,
+        "planTime": "2026-11-21",
+        "actualTime": "2026-11-21"
+      },
+      "热轧": {
+        "plan": 260,
+        "done": 600,
+        "planTime": "2026-11-29",
+        "planEnd": "2026-12-01",
+        "actualTime": "—"
+      },
+      "开平": null,
+      "热处理": null,
+      "冷轧": null,
+      "酸轧": null,
+      "镀锌": null,
+      "连退": null,
+      "发运": null
+    },
+    "coils": [
+      {
+        "coil": "C2611-0110",
+        "spec": "3.0×1500",
+        "len": 2438,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 210,
+        "plan": 0,
+        "done": 210,
+        "planTime": "2026-11-25",
+        "actualTime": "2026-11-25",
+        "furnace": "F2518",
+        "unit": "热轧1线"
+      },
+      {
+        "coil": "C2611-0111",
+        "spec": "3.0×1500",
+        "len": 2500,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 198,
+        "plan": 0,
+        "done": 198,
+        "planTime": "2026-11-25",
+        "actualTime": "2026-11-26",
+        "furnace": "F2518",
+        "unit": "热轧1线"
+      },
+      {
+        "coil": "C2611-0112",
+        "spec": "3.2×1500",
+        "len": 2000,
+        "state": "在制品",
+        "proc": "热轧",
+        "weight": 134,
+        "plan": 134,
+        "done": 0,
+        "planTime": "2026-11-29",
+        "planEnd": "2026-12-01",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "热轧2线"
+      },
+      {
+        "coil": "C2611-0113",
+        "spec": "3.2×1500",
+        "len": 2200,
+        "state": "在制品",
+        "proc": "连铸",
+        "weight": 126,
+        "plan": 126,
+        "done": 0,
+        "planTime": "2026-11-29",
+        "planEnd": "2026-12-01",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "连铸2机"
+      },
+      {
+        "coil": "C2611-0114",
+        "spec": "3.5×1500",
+        "len": 2438,
+        "state": "成品",
+        "proc": "开平",
+        "weight": 260,
+        "plan": 0,
+        "done": 0,
+        "sub": 260,
+        "subDate": "2026-11-26",
+        "planTime": "—",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "开平1线"
+      },
+      {
+        "coil": "SLX02连0",
+        "spec": "2.2×1200",
+        "len": 2500,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 473,
+        "plan": 0,
+        "done": 473,
+        "planTime": "2026-11-21",
+        "actualTime": "2026-11-21",
+        "furnace": "F2803",
+        "unit": "连铸1机"
+      },
+      {
+        "coil": "SLX02连1",
+        "spec": "1.5×1200",
+        "len": 2000,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 387,
+        "plan": 0,
+        "done": 387,
+        "planTime": "2026-11-21",
+        "actualTime": "2026-11-21",
+        "furnace": "F2804",
+        "unit": "连铸1机"
+      },
+      {
+        "coil": "CX02热0",
+        "spec": "2.2×1200",
+        "len": 2500,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 330,
+        "plan": 0,
+        "done": 330,
+        "planTime": "2026-11-29",
+        "actualTime": "2026-11-29",
+        "furnace": "F2803",
+        "unit": "热轧1线"
+      },
+      {
+        "coil": "CX02热1",
+        "spec": "1.5×1200",
+        "len": 2000,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 270,
+        "plan": 0,
+        "done": 270,
+        "planTime": "2026-11-29",
+        "actualTime": "2026-11-29",
+        "furnace": "F2804",
+        "unit": "热轧1线"
+      }
+    ]
+  },
+  {
+    "id": "O261101003",
+    "lineNo": "30",
+    "material": "HD-30572",
+    "grade": "SPCC",
+    "qty": 1500,
+    "route": [
+      "连铸",
+      "热轧",
+      "酸轧",
+      "镀锌",
+      "发运"
+    ],
+    "proc": {
+      "连铸": {
+        "plan": 0,
+        "done": 1500,
+        "planTime": "2026-11-23",
+        "actualTime": "2026-11-23"
+      },
+      "热轧": {
+        "plan": 1500,
+        "done": 0,
+        "planTime": "2026-12-02",
+        "planEnd": "2026-12-05",
+        "actualTime": "—"
+      },
+      "开平": null,
+      "热处理": null,
+      "冷轧": null,
+      "酸轧": null,
+      "镀锌": null,
+      "连退": null,
+      "发运": null
+    },
+    "coils": [
+      {
+        "coil": "C2611-0220",
+        "spec": "2.5×1300",
+        "len": 3000,
+        "state": "在制品",
+        "proc": "热轧",
+        "weight": 240,
+        "plan": 240,
+        "done": 0,
+        "planTime": "2026-12-01",
+        "planEnd": "2026-12-03",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "热轧1线"
+      },
+      {
+        "coil": "C2611-0221",
+        "spec": "2.5×1300",
+        "len": 0,
+        "state": "在制品",
+        "proc": "热轧",
+        "weight": 235,
+        "plan": 235,
+        "done": 0,
+        "planTime": "2026-12-02",
+        "planEnd": "2026-12-04",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "热轧1线"
+      },
+      {
+        "coil": "C2611-0222",
+        "spec": "2.5×1300",
+        "len": 2500,
+        "state": "在制品",
+        "proc": "连铸",
+        "weight": 228,
+        "plan": 228,
+        "done": 0,
+        "planTime": "2026-12-01",
+        "planEnd": "2026-12-03",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "连铸1机"
+      },
+      {
+        "coil": "SLX03连0",
+        "spec": "1.5×1200",
+        "len": 2000,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 825,
+        "plan": 0,
+        "done": 825,
+        "planTime": "2026-11-23",
+        "actualTime": "2026-11-23",
+        "furnace": "F2806",
+        "unit": "连铸1机"
+      },
+      {
+        "coil": "SLX03连1",
+        "spec": "3.0×1500",
+        "len": 2438,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 675,
+        "plan": 0,
+        "done": 675,
+        "planTime": "2026-11-23",
+        "actualTime": "2026-11-23",
+        "furnace": "F2807",
+        "unit": "连铸1机"
+      }
+    ]
+  },
+  {
+    "id": "O261101004",
+    "lineNo": "40",
+    "material": "HD-30580",
+    "grade": "DX51D",
+    "qty": 720,
+    "route": [
+      "连铸",
+      "热轧",
+      "开平",
+      "冷轧",
+      "酸轧",
+      "镀锌",
+      "连退",
+      "发运"
+    ],
+    "sub": {
+      "开平": 720
+    },
+    "subs": [
+      {
+        "proc": "开平",
+        "date": "2026-11-23",
+        "state": "已充当",
+        "qty": 720
+      }
+    ],
+    "proc": {
+      "连铸": {
+        "plan": 0,
+        "done": 720,
+        "planTime": "2026-11-19",
+        "actualTime": "2026-11-19"
+      },
+      "热轧": {
+        "plan": 0,
+        "done": 720,
+        "planTime": "2026-11-21",
+        "actualTime": "2026-11-21"
+      },
+      "开平": {
+        "plan": 0,
+        "done": 0,
+        "planTime": "—",
+        "actualTime": "—"
+      },
+      "热处理": null,
+      "冷轧": {
+        "plan": 0,
+        "done": 720,
+        "planTime": "2026-11-24",
+        "actualTime": "2026-11-24"
+      },
+      "酸轧": {
+        "plan": 0,
+        "done": 720,
+        "planTime": "2026-11-25",
+        "actualTime": "2026-11-25"
+      },
+      "镀锌": {
+        "plan": 0,
+        "done": 720,
+        "planTime": "2026-11-27",
+        "actualTime": "2026-11-27"
+      },
+      "连退": {
+        "plan": 210,
+        "done": 510,
+        "planTime": "2026-11-30",
+        "planEnd": "2026-12-02",
+        "actualTime": "—"
+      },
+      "发运": null
+    },
+    "coils": [
+      {
+        "coil": "C2611-0339",
+        "spec": "1.0×1000",
+        "len": 2000,
+        "state": "成品",
+        "proc": "开平",
+        "weight": 720,
+        "plan": 0,
+        "done": 0,
+        "sub": 720,
+        "subDate": "2026-11-23",
+        "planTime": "—",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "开平1线"
+      },
+      {
+        "coil": "C2611-0330",
+        "spec": "0.8×1000",
+        "len": 2200,
+        "state": "成品",
+        "proc": "连退",
+        "weight": 170,
+        "plan": 0,
+        "done": 170,
+        "planTime": "2026-11-28",
+        "actualTime": "2026-11-28",
+        "furnace": "F2531",
+        "unit": "连退1线"
+      },
+      {
+        "coil": "C2611-0331",
+        "spec": "0.8×1000",
+        "len": 3000,
+        "state": "成品",
+        "proc": "连退",
+        "weight": 165,
+        "plan": 0,
+        "done": 165,
+        "planTime": "2026-11-28",
+        "actualTime": "2026-11-28",
+        "furnace": "F2531",
+        "unit": "连退1线"
+      },
+      {
+        "coil": "C2611-0332",
+        "spec": "0.9×1050",
+        "len": 2438,
+        "state": "在制品",
+        "proc": "连退",
+        "weight": 110,
+        "plan": 110,
+        "done": 0,
+        "planTime": "2026-11-30",
+        "planEnd": "2026-12-03",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "连退2线"
+      },
+      {
+        "coil": "C2611-0333",
+        "spec": "0.9×1050",
+        "len": 2500,
+        "state": "在制品",
+        "proc": "镀锌",
+        "weight": 100,
+        "plan": 100,
+        "done": 0,
+        "planTime": "2026-11-29",
+        "planEnd": "2026-12-02",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "镀锌1线"
+      },
+      {
+        "coil": "SLX04连0",
+        "spec": "3.0×1500",
+        "len": 2438,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 396,
+        "plan": 0,
+        "done": 396,
+        "planTime": "2026-11-19",
+        "actualTime": "2026-11-19",
+        "furnace": "F2809",
+        "unit": "连铸1机"
+      },
+      {
+        "coil": "SLX04连1",
+        "spec": "2.0×1250",
+        "len": 2438,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 324,
+        "plan": 0,
+        "done": 324,
+        "planTime": "2026-11-19",
+        "actualTime": "2026-11-19",
+        "furnace": "F2810",
+        "unit": "连铸1机"
+      },
+      {
+        "coil": "CX04热0",
+        "spec": "3.0×1500",
+        "len": 2438,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 396,
+        "plan": 0,
+        "done": 396,
+        "planTime": "2026-11-21",
+        "actualTime": "2026-11-21",
+        "furnace": "F2809",
+        "unit": "热轧1线"
+      },
+      {
+        "coil": "CX04热1",
+        "spec": "2.0×1250",
+        "len": 2438,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 324,
+        "plan": 0,
+        "done": 324,
+        "planTime": "2026-11-21",
+        "actualTime": "2026-11-21",
+        "furnace": "F2810",
+        "unit": "热轧1线"
+      },
+      {
+        "coil": "CX04冷0",
+        "spec": "3.0×1500",
+        "len": 2438,
+        "state": "成品",
+        "proc": "冷轧",
+        "weight": 396,
+        "plan": 0,
+        "done": 396,
+        "planTime": "2026-11-24",
+        "actualTime": "2026-11-24",
+        "furnace": "F2809",
+        "unit": "冷轧1线"
+      },
+      {
+        "coil": "CX04冷1",
+        "spec": "2.0×1250",
+        "len": 2438,
+        "state": "成品",
+        "proc": "冷轧",
+        "weight": 324,
+        "plan": 0,
+        "done": 324,
+        "planTime": "2026-11-24",
+        "actualTime": "2026-11-24",
+        "furnace": "F2810",
+        "unit": "冷轧1线"
+      },
+      {
+        "coil": "CX04酸0",
+        "spec": "3.0×1500",
+        "len": 2438,
+        "state": "成品",
+        "proc": "酸轧",
+        "weight": 396,
+        "plan": 0,
+        "done": 396,
+        "planTime": "2026-11-25",
+        "actualTime": "2026-11-25",
+        "furnace": "F2809",
+        "unit": "酸轧1线"
+      },
+      {
+        "coil": "CX04酸1",
+        "spec": "2.0×1250",
+        "len": 2438,
+        "state": "成品",
+        "proc": "酸轧",
+        "weight": 324,
+        "plan": 0,
+        "done": 324,
+        "planTime": "2026-11-25",
+        "actualTime": "2026-11-25",
+        "furnace": "F2810",
+        "unit": "酸轧1线"
+      },
+      {
+        "coil": "CX04镀0",
+        "spec": "3.0×1500",
+        "len": 2438,
+        "state": "成品",
+        "proc": "镀锌",
+        "weight": 396,
+        "plan": 0,
+        "done": 396,
+        "planTime": "2026-11-27",
+        "actualTime": "2026-11-27",
+        "furnace": "F2809",
+        "unit": "镀锌1线"
+      },
+      {
+        "coil": "CX04镀1",
+        "spec": "2.0×1250",
+        "len": 2438,
+        "state": "成品",
+        "proc": "镀锌",
+        "weight": 324,
+        "plan": 0,
+        "done": 324,
+        "planTime": "2026-11-27",
+        "actualTime": "2026-11-27",
+        "furnace": "F2810",
+        "unit": "镀锌1线"
+      },
+      {
+        "coil": "CX04连0",
+        "spec": "3.0×1500",
+        "len": 2438,
+        "state": "成品",
+        "proc": "连退",
+        "weight": 281,
+        "plan": 0,
+        "done": 281,
+        "planTime": "2026-11-30",
+        "actualTime": "2026-11-30",
+        "furnace": "F2809",
+        "unit": "连退1线"
+      },
+      {
+        "coil": "CX04连1",
+        "spec": "2.0×1250",
+        "len": 2438,
+        "state": "成品",
+        "proc": "连退",
+        "weight": 229,
+        "plan": 0,
+        "done": 229,
+        "planTime": "2026-11-30",
+        "actualTime": "2026-11-30",
+        "furnace": "F2810",
+        "unit": "连退1线"
+      }
+    ]
+  },
+  {
+    "id": "O261101005",
+    "lineNo": "50",
+    "material": "HD-30586",
+    "grade": "DC01",
+    "qty": 980,
+    "route": [
+      "连铸",
+      "热轧",
+      "酸轧",
+      "镀锌",
+      "发运"
+    ],
+    "proc": {
+      "连铸": {
+        "plan": 180,
+        "done": 800,
+        "planTime": "2026-11-30",
+        "planEnd": "2026-12-02",
+        "actualTime": "—"
+      },
+      "热轧": null,
+      "开平": null,
+      "热处理": null,
+      "冷轧": null,
+      "酸轧": null,
+      "镀锌": null,
+      "连退": null,
+      "发运": null
+    },
+    "coils": [
+      {
+        "coil": "C2611-0440",
+        "spec": "1.8×1220",
+        "len": 0,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 270,
+        "plan": 0,
+        "done": 270,
+        "planTime": "2026-11-26",
+        "actualTime": "2026-11-26",
+        "furnace": "F2540",
+        "unit": "连铸1机"
+      },
+      {
+        "coil": "C2611-0441",
+        "spec": "1.8×1220",
+        "len": 2200,
+        "state": "在制品",
+        "proc": "连铸",
+        "weight": 180,
+        "plan": 180,
+        "done": 0,
+        "planTime": "2026-11-30",
+        "planEnd": "2026-12-02",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "连铸2机"
+      },
+      {
+        "coil": "SLX05连0",
+        "spec": "2.0×1250",
+        "len": 2438,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 440,
+        "plan": 0,
+        "done": 440,
+        "planTime": "2026-11-30",
+        "actualTime": "2026-11-30",
+        "furnace": "F2812",
+        "unit": "连铸1机"
+      },
+      {
+        "coil": "SLX05连1",
+        "spec": "2.2×1200",
+        "len": 2500,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 360,
+        "plan": 0,
+        "done": 360,
+        "planTime": "2026-11-30",
+        "actualTime": "2026-11-30",
+        "furnace": "F2813",
+        "unit": "连铸1机"
+      }
+    ]
+  },
+  {
+    "id": "O261101006",
+    "lineNo": "60",
+    "material": "HD-30591",
+    "grade": "SAPH440",
+    "qty": 1100,
+    "route": [
+      "连铸",
+      "热轧",
+      "冷轧",
+      "酸轧",
+      "镀锌",
+      "连退",
+      "发运"
+    ],
+    "proc": {
+      "连铸": {
+        "plan": 0,
+        "done": 1100,
+        "planTime": "2026-11-18",
+        "actualTime": "2026-11-18"
+      },
+      "热轧": {
+        "plan": 0,
+        "done": 1100,
+        "planTime": "2026-11-20",
+        "actualTime": "2026-11-20"
+      },
+      "开平": {
+        "plan": 0,
+        "done": 1100,
+        "planTime": "2026-11-22",
+        "actualTime": "2026-11-22"
+      },
+      "热处理": null,
+      "冷轧": {
+        "plan": 0,
+        "done": 1100,
+        "planTime": "2026-11-24",
+        "actualTime": "2026-11-24"
+      },
+      "酸轧": {
+        "plan": 0,
+        "done": 1100,
+        "planTime": "2026-11-26",
+        "actualTime": "2026-11-26"
+      },
+      "镀锌": {
+        "plan": 0,
+        "done": 1100,
+        "planTime": "2026-11-28",
+        "actualTime": "2026-11-28"
+      },
+      "连退": {
+        "plan": 0,
+        "done": 1100,
+        "planTime": "2026-11-30",
+        "actualTime": "2026-11-30"
+      },
+      "发运": {
+        "plan": 400,
+        "done": 700,
+        "planTime": "2026-12-01",
+        "planEnd": "2026-12-03",
+        "actualTime": "—"
+      }
+    },
+    "coils": [
+      {
+        "coil": "C2611-0550",
+        "spec": "4.0×1500",
+        "len": 3000,
+        "state": "成品",
+        "proc": "发运",
+        "weight": 230,
+        "plan": 0,
+        "done": 230,
+        "planTime": "2026-11-30",
+        "actualTime": "2026-11-30",
+        "furnace": "—",
+        "unit": "发运班组"
+      },
+      {
+        "coil": "C2611-0551",
+        "spec": "4.0×1500",
+        "len": 2438,
+        "state": "成品",
+        "proc": "发运",
+        "weight": 225,
+        "plan": 0,
+        "done": 225,
+        "planTime": "2026-11-30",
+        "actualTime": "2026-11-30",
+        "furnace": "—",
+        "unit": "发运班组"
+      },
+      {
+        "coil": "C2611-0552",
+        "spec": "4.0×1500",
+        "len": 2500,
+        "state": "在制品",
+        "proc": "发运",
+        "weight": 200,
+        "plan": 200,
+        "done": 0,
+        "planTime": "2026-12-01",
+        "planEnd": "2026-12-04",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "发运班组"
+      },
+      {
+        "coil": "C2611-0553",
+        "spec": "3.8×1480",
+        "len": 2000,
+        "state": "在制品",
+        "proc": "发运",
+        "weight": 200,
+        "plan": 200,
+        "done": 0,
+        "planTime": "2026-12-02",
+        "planEnd": "2026-12-04",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "发运班组"
+      },
+      {
+        "coil": "SLX06连0",
+        "spec": "2.2×1200",
+        "len": 2500,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 605,
+        "plan": 0,
+        "done": 605,
+        "planTime": "2026-11-18",
+        "actualTime": "2026-11-18",
+        "furnace": "F2815",
+        "unit": "连铸1机"
+      },
+      {
+        "coil": "SLX06连1",
+        "spec": "1.5×1200",
+        "len": 2000,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 495,
+        "plan": 0,
+        "done": 495,
+        "planTime": "2026-11-18",
+        "actualTime": "2026-11-18",
+        "furnace": "F2816",
+        "unit": "连铸1机"
+      },
+      {
+        "coil": "CX06热0",
+        "spec": "2.2×1200",
+        "len": 2500,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 605,
+        "plan": 0,
+        "done": 605,
+        "planTime": "2026-11-20",
+        "actualTime": "2026-11-20",
+        "furnace": "F2815",
+        "unit": "热轧1线"
+      },
+      {
+        "coil": "CX06热1",
+        "spec": "1.5×1200",
+        "len": 2000,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 495,
+        "plan": 0,
+        "done": 495,
+        "planTime": "2026-11-20",
+        "actualTime": "2026-11-20",
+        "furnace": "F2816",
+        "unit": "热轧1线"
+      },
+      {
+        "coil": "CX06开0",
+        "spec": "2.2×1200",
+        "len": 2500,
+        "state": "成品",
+        "proc": "开平",
+        "weight": 605,
+        "plan": 0,
+        "done": 605,
+        "planTime": "2026-11-22",
+        "actualTime": "2026-11-22",
+        "furnace": "F2815",
+        "unit": "开平1线"
+      },
+      {
+        "coil": "CX06开1",
+        "spec": "1.5×1200",
+        "len": 2000,
+        "state": "成品",
+        "proc": "开平",
+        "weight": 495,
+        "plan": 0,
+        "done": 495,
+        "planTime": "2026-11-22",
+        "actualTime": "2026-11-22",
+        "furnace": "F2816",
+        "unit": "开平1线"
+      },
+      {
+        "coil": "CX06冷0",
+        "spec": "2.2×1200",
+        "len": 2500,
+        "state": "成品",
+        "proc": "冷轧",
+        "weight": 605,
+        "plan": 0,
+        "done": 605,
+        "planTime": "2026-11-24",
+        "actualTime": "2026-11-24",
+        "furnace": "F2815",
+        "unit": "冷轧1线"
+      },
+      {
+        "coil": "CX06冷1",
+        "spec": "1.5×1200",
+        "len": 2000,
+        "state": "成品",
+        "proc": "冷轧",
+        "weight": 495,
+        "plan": 0,
+        "done": 495,
+        "planTime": "2026-11-24",
+        "actualTime": "2026-11-24",
+        "furnace": "F2816",
+        "unit": "冷轧1线"
+      },
+      {
+        "coil": "CX06酸0",
+        "spec": "2.2×1200",
+        "len": 2500,
+        "state": "成品",
+        "proc": "酸轧",
+        "weight": 605,
+        "plan": 0,
+        "done": 605,
+        "planTime": "2026-11-26",
+        "actualTime": "2026-11-26",
+        "furnace": "F2815",
+        "unit": "酸轧1线"
+      },
+      {
+        "coil": "CX06酸1",
+        "spec": "1.5×1200",
+        "len": 2000,
+        "state": "成品",
+        "proc": "酸轧",
+        "weight": 495,
+        "plan": 0,
+        "done": 495,
+        "planTime": "2026-11-26",
+        "actualTime": "2026-11-26",
+        "furnace": "F2816",
+        "unit": "酸轧1线"
+      },
+      {
+        "coil": "CX06镀0",
+        "spec": "2.2×1200",
+        "len": 2500,
+        "state": "成品",
+        "proc": "镀锌",
+        "weight": 605,
+        "plan": 0,
+        "done": 605,
+        "planTime": "2026-11-28",
+        "actualTime": "2026-11-28",
+        "furnace": "F2815",
+        "unit": "镀锌1线"
+      },
+      {
+        "coil": "CX06镀1",
+        "spec": "1.5×1200",
+        "len": 2000,
+        "state": "成品",
+        "proc": "镀锌",
+        "weight": 495,
+        "plan": 0,
+        "done": 495,
+        "planTime": "2026-11-28",
+        "actualTime": "2026-11-28",
+        "furnace": "F2816",
+        "unit": "镀锌1线"
+      },
+      {
+        "coil": "CX06连0",
+        "spec": "2.2×1200",
+        "len": 2500,
+        "state": "成品",
+        "proc": "连退",
+        "weight": 605,
+        "plan": 0,
+        "done": 605,
+        "planTime": "2026-11-30",
+        "actualTime": "2026-11-30",
+        "furnace": "F2815",
+        "unit": "连退1线"
+      },
+      {
+        "coil": "CX06连1",
+        "spec": "1.5×1200",
+        "len": 2000,
+        "state": "成品",
+        "proc": "连退",
+        "weight": 495,
+        "plan": 0,
+        "done": 495,
+        "planTime": "2026-11-30",
+        "actualTime": "2026-11-30",
+        "furnace": "F2816",
+        "unit": "连退1线"
+      },
+      {
+        "coil": "CX06发0",
+        "spec": "2.2×1200",
+        "len": 2500,
+        "state": "成品",
+        "proc": "发运",
+        "weight": 385,
+        "plan": 0,
+        "done": 385,
+        "planTime": "2026-12-01",
+        "actualTime": "2026-12-01",
+        "furnace": "F2815",
+        "unit": "发运班组"
+      },
+      {
+        "coil": "CX06发1",
+        "spec": "1.5×1200",
+        "len": 2000,
+        "state": "成品",
+        "proc": "发运",
+        "weight": 315,
+        "plan": 0,
+        "done": 315,
+        "planTime": "2026-12-01",
+        "actualTime": "2026-12-01",
+        "furnace": "F2816",
+        "unit": "发运班组"
+      }
+    ]
+  },
+  {
+    "id": "O261101007",
+    "lineNo": "70",
+    "material": "HD-30603",
+    "grade": "SGCC",
+    "qty": 640,
+    "route": [
+      "连铸",
+      "热轧",
+      "冷轧",
+      "酸轧",
+      "镀锌",
+      "连退",
+      "发运"
+    ],
+    "proc": {
+      "连铸": {
+        "plan": 0,
+        "done": 640,
+        "planTime": "2026-11-24",
+        "actualTime": "2026-11-24"
+      },
+      "热轧": {
+        "plan": 0,
+        "done": 640,
+        "planTime": "2026-11-26",
+        "actualTime": "2026-11-26"
+      },
+      "开平": null,
+      "热处理": {
+        "plan": 320,
+        "done": 320,
+        "planTime": "2026-12-01",
+        "planEnd": "2026-12-03",
+        "actualTime": "—"
+      },
+      "冷轧": null,
+      "酸轧": null,
+      "镀锌": null,
+      "连退": null,
+      "发运": null
+    },
+    "coils": [
+      {
+        "coil": "C2611-0660",
+        "spec": "1.2×1120",
+        "len": 2200,
+        "state": "成品",
+        "proc": "热处理",
+        "weight": 165,
+        "plan": 0,
+        "done": 165,
+        "planTime": "2026-11-29",
+        "actualTime": "2026-11-29",
+        "furnace": "F2488",
+        "unit": "罩退1线"
+      },
+      {
+        "coil": "C2611-0661",
+        "spec": "1.2×1120",
+        "len": 0,
+        "state": "在制品",
+        "proc": "热处理",
+        "weight": 160,
+        "plan": 160,
+        "done": 0,
+        "planTime": "2026-12-01",
+        "planEnd": "2026-12-03",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "罩退2线"
+      },
+      {
+        "coil": "C2611-0662",
+        "spec": "1.2×1120",
+        "len": 2438,
+        "state": "在制品",
+        "proc": "热处理",
+        "weight": 160,
+        "plan": 160,
+        "done": 0,
+        "planTime": "2026-12-02",
+        "planEnd": "2026-12-04",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "罩退1线"
+      },
+      {
+        "coil": "SLX07连0",
+        "spec": "1.5×1200",
+        "len": 2000,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 352,
+        "plan": 0,
+        "done": 352,
+        "planTime": "2026-11-24",
+        "actualTime": "2026-11-24",
+        "furnace": "F2818",
+        "unit": "连铸1机"
+      },
+      {
+        "coil": "SLX07连1",
+        "spec": "3.0×1500",
+        "len": 2438,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 288,
+        "plan": 0,
+        "done": 288,
+        "planTime": "2026-11-24",
+        "actualTime": "2026-11-24",
+        "furnace": "F2819",
+        "unit": "连铸1机"
+      },
+      {
+        "coil": "CX07热0",
+        "spec": "1.5×1200",
+        "len": 2000,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 352,
+        "plan": 0,
+        "done": 352,
+        "planTime": "2026-11-26",
+        "actualTime": "2026-11-26",
+        "furnace": "F2818",
+        "unit": "热轧1线"
+      },
+      {
+        "coil": "CX07热1",
+        "spec": "3.0×1500",
+        "len": 2438,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 288,
+        "plan": 0,
+        "done": 288,
+        "planTime": "2026-11-26",
+        "actualTime": "2026-11-26",
+        "furnace": "F2819",
+        "unit": "热轧1线"
+      },
+      {
+        "coil": "CX07热0",
+        "spec": "1.5×1200",
+        "len": 2000,
+        "state": "成品",
+        "proc": "热处理",
+        "weight": 176,
+        "plan": 0,
+        "done": 176,
+        "planTime": "2026-12-01",
+        "actualTime": "2026-12-01",
+        "furnace": "F2818",
+        "unit": "罩退1线"
+      },
+      {
+        "coil": "CX07热1",
+        "spec": "3.0×1500",
+        "len": 2438,
+        "state": "成品",
+        "proc": "热处理",
+        "weight": 144,
+        "plan": 0,
+        "done": 144,
+        "planTime": "2026-12-01",
+        "actualTime": "2026-12-01",
+        "furnace": "F2819",
+        "unit": "罩退1线"
+      }
+    ]
+  },
+  {
+    "id": "O261101008",
+    "lineNo": "80",
+    "material": "HD-30615",
+    "grade": "DC06",
+    "qty": 520,
+    "route": [
+      "连铸",
+      "热轧",
+      "冷轧",
+      "酸轧",
+      "镀锌",
+      "连退",
+      "发运"
+    ],
+    "proc": {
+      "连铸": {
+        "plan": 520,
+        "done": 0,
+        "planTime": "2026-12-03",
+        "planEnd": "2026-12-06",
+        "actualTime": "—"
+      },
+      "热轧": null,
+      "开平": null,
+      "热处理": null,
+      "冷轧": null,
+      "酸轧": null,
+      "镀锌": null,
+      "连退": null,
+      "发运": null
+    },
+    "coils": [
+      {
+        "coil": "C2611-0770",
+        "spec": "0.5×1000",
+        "len": 2500,
+        "state": "在制品",
+        "proc": "连铸",
+        "weight": 260,
+        "plan": 260,
+        "done": 0,
+        "planTime": "2026-12-03",
+        "planEnd": "2026-12-05",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "连铸1机"
+      },
+      {
+        "coil": "C2611-0771",
+        "spec": "0.5×1000",
+        "len": 2000,
+        "state": "在制品",
+        "proc": "连铸",
+        "weight": 260,
+        "plan": 260,
+        "done": 0,
+        "planTime": "2026-12-04",
+        "planEnd": "2026-12-06",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "连铸2机"
+      }
+    ]
+  },
+  {
+    "id": "O261101009",
+    "lineNo": "90",
+    "material": "HD-30622",
+    "grade": "Q235B",
+    "qty": 1350,
+    "route": [
+      "连铸",
+      "热轧",
+      "冷轧",
+      "酸轧",
+      "镀锌",
+      "连退",
+      "发运"
+    ],
+    "proc": {
+      "连铸": {
+        "plan": 0,
+        "done": 1350,
+        "planTime": "2026-11-22",
+        "actualTime": "2026-11-22"
+      },
+      "热轧": {
+        "plan": 0,
+        "done": 1350,
+        "planTime": "2026-11-24",
+        "actualTime": "2026-11-24"
+      },
+      "开平": null,
+      "热处理": null,
+      "冷轧": {
+        "plan": 300,
+        "done": 1050,
+        "planTime": "2026-12-01",
+        "planEnd": "2026-12-03",
+        "actualTime": "—"
+      },
+      "酸轧": null,
+      "镀锌": null,
+      "连退": null,
+      "发运": null
+    },
+    "coils": [
+      {
+        "coil": "C2611-0880",
+        "spec": "2.4×1350",
+        "len": 2200,
+        "state": "成品",
+        "proc": "冷轧",
+        "weight": 230,
+        "plan": 0,
+        "done": 230,
+        "planTime": "2026-11-29",
+        "actualTime": "2026-11-29",
+        "furnace": "—",
+        "unit": "冷轧1线"
+      },
+      {
+        "coil": "C2611-0881",
+        "spec": "2.4×1350",
+        "len": 3000,
+        "state": "在制品",
+        "proc": "冷轧",
+        "weight": 150,
+        "plan": 150,
+        "done": 0,
+        "planTime": "2026-12-01",
+        "planEnd": "2026-12-03",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "冷轧2线"
+      },
+      {
+        "coil": "C2611-0882",
+        "spec": "2.4×1350",
+        "len": 2438,
+        "state": "在制品",
+        "proc": "冷轧",
+        "weight": 150,
+        "plan": 150,
+        "done": 0,
+        "planTime": "2026-12-02",
+        "planEnd": "2026-12-05",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "冷轧1线"
+      },
+      {
+        "coil": "SLX09连0",
+        "spec": "2.0×1250",
+        "len": 2438,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 743,
+        "plan": 0,
+        "done": 743,
+        "planTime": "2026-11-22",
+        "actualTime": "2026-11-22",
+        "furnace": "F2824",
+        "unit": "连铸1机"
+      },
+      {
+        "coil": "SLX09连1",
+        "spec": "2.2×1200",
+        "len": 2500,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 607,
+        "plan": 0,
+        "done": 607,
+        "planTime": "2026-11-22",
+        "actualTime": "2026-11-22",
+        "furnace": "F2825",
+        "unit": "连铸1机"
+      },
+      {
+        "coil": "CX09热0",
+        "spec": "2.0×1250",
+        "len": 2438,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 743,
+        "plan": 0,
+        "done": 743,
+        "planTime": "2026-11-24",
+        "actualTime": "2026-11-24",
+        "furnace": "F2824",
+        "unit": "热轧1线"
+      },
+      {
+        "coil": "CX09热1",
+        "spec": "2.2×1200",
+        "len": 2500,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 607,
+        "plan": 0,
+        "done": 607,
+        "planTime": "2026-11-24",
+        "actualTime": "2026-11-24",
+        "furnace": "F2825",
+        "unit": "热轧1线"
+      },
+      {
+        "coil": "CX09冷0",
+        "spec": "2.0×1250",
+        "len": 2438,
+        "state": "成品",
+        "proc": "冷轧",
+        "weight": 578,
+        "plan": 0,
+        "done": 578,
+        "planTime": "2026-12-01",
+        "actualTime": "2026-12-01",
+        "furnace": "F2824",
+        "unit": "冷轧1线"
+      },
+      {
+        "coil": "CX09冷1",
+        "spec": "2.2×1200",
+        "len": 2500,
+        "state": "成品",
+        "proc": "冷轧",
+        "weight": 472,
+        "plan": 0,
+        "done": 472,
+        "planTime": "2026-12-01",
+        "actualTime": "2026-12-01",
+        "furnace": "F2825",
+        "unit": "冷轧1线"
+      }
+    ]
+  },
+  {
+    "id": "O261101010",
+    "lineNo": "100",
+    "material": "HD-30635",
+    "grade": "SPHC",
+    "qty": 940,
+    "route": [
+      "连铸",
+      "热轧",
+      "发运"
+    ],
+    "proc": {
+      "连铸": {
+        "plan": 0,
+        "done": 940,
+        "planTime": "2026-11-26",
+        "actualTime": "2026-11-26"
+      },
+      "热轧": {
+        "plan": 180,
+        "done": 760,
+        "planTime": "2026-12-01",
+        "planEnd": "2026-12-04",
+        "actualTime": "—"
+      },
+      "开平": null,
+      "热处理": null,
+      "冷轧": null,
+      "酸轧": null,
+      "镀锌": null,
+      "连退": null,
+      "发运": null
+    },
+    "coils": [
+      {
+        "coil": "C2611-0990",
+        "spec": "5.0×1600",
+        "len": 0,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 250,
+        "plan": 0,
+        "done": 250,
+        "planTime": "2026-11-30",
+        "actualTime": "2026-11-30",
+        "furnace": "F2520",
+        "unit": "热轧1线"
+      },
+      {
+        "coil": "C2611-0991",
+        "spec": "5.0×1600",
+        "len": 2000,
+        "state": "在制品",
+        "proc": "热轧",
+        "weight": 180,
+        "plan": 180,
+        "done": 0,
+        "planTime": "2026-12-01",
+        "planEnd": "2026-12-03",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "热轧2线"
+      },
+      {
+        "coil": "SLX10连0",
+        "spec": "2.2×1200",
+        "len": 2500,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 517,
+        "plan": 0,
+        "done": 517,
+        "planTime": "2026-11-26",
+        "actualTime": "2026-11-26",
+        "furnace": "F2827",
+        "unit": "连铸1机"
+      },
+      {
+        "coil": "SLX10连1",
+        "spec": "1.5×1200",
+        "len": 2000,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 423,
+        "plan": 0,
+        "done": 423,
+        "planTime": "2026-11-26",
+        "actualTime": "2026-11-26",
+        "furnace": "F2828",
+        "unit": "连铸1机"
+      },
+      {
+        "coil": "CX10热0",
+        "spec": "2.2×1200",
+        "len": 2500,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 418,
+        "plan": 0,
+        "done": 418,
+        "planTime": "2026-12-01",
+        "actualTime": "2026-12-01",
+        "furnace": "F2827",
+        "unit": "热轧1线"
+      },
+      {
+        "coil": "CX10热1",
+        "spec": "1.5×1200",
+        "len": 2000,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 342,
+        "plan": 0,
+        "done": 342,
+        "planTime": "2026-12-01",
+        "actualTime": "2026-12-01",
+        "furnace": "F2828",
+        "unit": "热轧1线"
+      }
+    ]
+  },
+  {
+    "id": "O261101011",
+    "lineNo": "110",
+    "material": "HD-30641",
+    "grade": "DX53D",
+    "qty": 660,
+    "route": [
+      "连铸",
+      "热轧",
+      "冷轧",
+      "酸轧",
+      "镀锌",
+      "连退",
+      "发运"
+    ],
+    "proc": {
+      "连铸": {
+        "plan": 0,
+        "done": 660,
+        "planTime": "2026-11-25",
+        "actualTime": "2026-11-25"
+      },
+      "热轧": {
+        "plan": 0,
+        "done": 660,
+        "planTime": "2026-11-27",
+        "actualTime": "2026-11-27"
+      },
+      "开平": null,
+      "热处理": null,
+      "冷轧": {
+        "plan": 0,
+        "done": 660,
+        "planTime": "2026-11-29",
+        "actualTime": "2026-11-29"
+      },
+      "酸轧": {
+        "plan": 0,
+        "done": 660,
+        "planTime": "2026-11-30",
+        "actualTime": "2026-11-30"
+      },
+      "镀锌": {
+        "plan": 120,
+        "done": 540,
+        "planTime": "2026-12-02",
+        "planEnd": "2026-12-04",
+        "actualTime": "—"
+      },
+      "连退": null,
+      "发运": null
+    },
+    "coils": [
+      {
+        "coil": "C2611-1000",
+        "spec": "1.0×1050",
+        "len": 2200,
+        "state": "成品",
+        "proc": "镀锌",
+        "weight": 180,
+        "plan": 0,
+        "done": 180,
+        "planTime": "2026-12-01",
+        "actualTime": "2026-12-01",
+        "furnace": "F2605",
+        "unit": "镀锌1线"
+      },
+      {
+        "coil": "C2611-1001",
+        "spec": "1.0×1050",
+        "len": 3000,
+        "state": "在制品",
+        "proc": "镀锌",
+        "weight": 120,
+        "plan": 120,
+        "done": 0,
+        "planTime": "2026-12-02",
+        "planEnd": "2026-12-05",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "镀锌2线"
+      },
+      {
+        "coil": "SLX11连0",
+        "spec": "1.5×1200",
+        "len": 2000,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 363,
+        "plan": 0,
+        "done": 363,
+        "planTime": "2026-11-25",
+        "actualTime": "2026-11-25",
+        "furnace": "F2830",
+        "unit": "连铸1机"
+      },
+      {
+        "coil": "SLX11连1",
+        "spec": "3.0×1500",
+        "len": 2438,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 297,
+        "plan": 0,
+        "done": 297,
+        "planTime": "2026-11-25",
+        "actualTime": "2026-11-25",
+        "furnace": "F2831",
+        "unit": "连铸1机"
+      },
+      {
+        "coil": "CX11热0",
+        "spec": "1.5×1200",
+        "len": 2000,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 363,
+        "plan": 0,
+        "done": 363,
+        "planTime": "2026-11-27",
+        "actualTime": "2026-11-27",
+        "furnace": "F2830",
+        "unit": "热轧1线"
+      },
+      {
+        "coil": "CX11热1",
+        "spec": "3.0×1500",
+        "len": 2438,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 297,
+        "plan": 0,
+        "done": 297,
+        "planTime": "2026-11-27",
+        "actualTime": "2026-11-27",
+        "furnace": "F2831",
+        "unit": "热轧1线"
+      },
+      {
+        "coil": "CX11冷0",
+        "spec": "1.5×1200",
+        "len": 2000,
+        "state": "成品",
+        "proc": "冷轧",
+        "weight": 363,
+        "plan": 0,
+        "done": 363,
+        "planTime": "2026-11-29",
+        "actualTime": "2026-11-29",
+        "furnace": "F2830",
+        "unit": "冷轧1线"
+      },
+      {
+        "coil": "CX11冷1",
+        "spec": "3.0×1500",
+        "len": 2438,
+        "state": "成品",
+        "proc": "冷轧",
+        "weight": 297,
+        "plan": 0,
+        "done": 297,
+        "planTime": "2026-11-29",
+        "actualTime": "2026-11-29",
+        "furnace": "F2831",
+        "unit": "冷轧1线"
+      },
+      {
+        "coil": "CX11酸0",
+        "spec": "1.5×1200",
+        "len": 2000,
+        "state": "成品",
+        "proc": "酸轧",
+        "weight": 363,
+        "plan": 0,
+        "done": 363,
+        "planTime": "2026-11-30",
+        "actualTime": "2026-11-30",
+        "furnace": "F2830",
+        "unit": "酸轧1线"
+      },
+      {
+        "coil": "CX11酸1",
+        "spec": "3.0×1500",
+        "len": 2438,
+        "state": "成品",
+        "proc": "酸轧",
+        "weight": 297,
+        "plan": 0,
+        "done": 297,
+        "planTime": "2026-11-30",
+        "actualTime": "2026-11-30",
+        "furnace": "F2831",
+        "unit": "酸轧1线"
+      },
+      {
+        "coil": "CX11镀0",
+        "spec": "1.5×1200",
+        "len": 2000,
+        "state": "成品",
+        "proc": "镀锌",
+        "weight": 297,
+        "plan": 0,
+        "done": 297,
+        "planTime": "2026-12-02",
+        "actualTime": "2026-12-02",
+        "furnace": "F2830",
+        "unit": "镀锌1线"
+      },
+      {
+        "coil": "CX11镀1",
+        "spec": "3.0×1500",
+        "len": 2438,
+        "state": "成品",
+        "proc": "镀锌",
+        "weight": 243,
+        "plan": 0,
+        "done": 243,
+        "planTime": "2026-12-02",
+        "actualTime": "2026-12-02",
+        "furnace": "F2831",
+        "unit": "镀锌1线"
+      }
+    ]
+  },
+  {
+    "id": "O261101012",
+    "lineNo": "120",
+    "material": "HD-30650",
+    "grade": "ST12",
+    "qty": 480,
+    "route": [
+      "连铸",
+      "热轧",
+      "冷轧",
+      "酸轧",
+      "连退",
+      "发运"
+    ],
+    "proc": {
+      "连铸": {
+        "plan": 0,
+        "done": 480,
+        "planTime": "2026-11-28",
+        "actualTime": "2026-11-28"
+      },
+      "热轧": {
+        "plan": 480,
+        "done": 0,
+        "planTime": "2026-12-03",
+        "planEnd": "2026-12-05",
+        "actualTime": "—"
+      },
+      "开平": null,
+      "热处理": null,
+      "冷轧": null,
+      "酸轧": null,
+      "镀锌": null,
+      "连退": null,
+      "发运": null
+    },
+    "coils": [
+      {
+        "coil": "C2611-1110",
+        "spec": "1.5×1200",
+        "len": 2438,
+        "state": "在制品",
+        "proc": "连铸",
+        "weight": 240,
+        "plan": 240,
+        "done": 0,
+        "planTime": "2026-11-29",
+        "planEnd": "2026-12-01",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "连铸1机"
+      },
+      {
+        "coil": "C2611-1111",
+        "spec": "1.5×1200",
+        "len": 2500,
+        "state": "在制品",
+        "proc": "热轧",
+        "weight": 240,
+        "plan": 240,
+        "done": 0,
+        "planTime": "2026-12-03",
+        "planEnd": "2026-12-05",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "热轧1线"
+      },
+      {
+        "coil": "SLX12连0",
+        "spec": "3.0×1500",
+        "len": 2438,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 264,
+        "plan": 0,
+        "done": 264,
+        "planTime": "2026-11-28",
+        "actualTime": "2026-11-28",
+        "furnace": "F2833",
+        "unit": "连铸1机"
+      },
+      {
+        "coil": "SLX12连1",
+        "spec": "2.0×1250",
+        "len": 2438,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 216,
+        "plan": 0,
+        "done": 216,
+        "planTime": "2026-11-28",
+        "actualTime": "2026-11-28",
+        "furnace": "F2834",
+        "unit": "连铸1机"
+      }
+    ]
+  },
+  {
+    "id": "O261102001",
+    "lineNo": "10",
+    "material": "HD-33701",
+    "grade": "Q355B",
+    "qty": 620,
+    "route": [
+      "连铸",
+      "热轧",
+      "酸轧",
+      "镀锌",
+      "发运"
+    ],
+    "proc": {
+      "连铸": {
+        "plan": 0,
+        "done": 620,
+        "planTime": "2026-11-16",
+        "actualTime": "2026-11-16"
+      },
+      "热轧": {
+        "plan": 0,
+        "done": 620,
+        "planTime": "2026-11-17",
+        "actualTime": "2026-11-17"
+      },
+      "酸轧": {
+        "plan": 260,
+        "done": 0,
+        "planTime": "2026-11-18",
+        "planEnd": "2026-11-21",
+        "actualTime": "—"
+      },
+      "镀锌": null,
+      "发运": null
+    },
+    "coils": [
+      {
+        "coil": "C2612001-00-00",
+        "spec": "3.0×1500",
+        "len": 2500,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 139,
+        "plan": 0,
+        "done": 139,
+        "planTime": "2026-11-16",
+        "actualTime": "2026-11-16",
+        "furnace": "F2601",
+        "unit": "连铸2机"
+      },
+      {
+        "coil": "C2612001-01-00",
+        "spec": "1.2×1120",
+        "len": 2000,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 148,
+        "plan": 0,
+        "done": 148,
+        "planTime": "2026-11-17",
+        "actualTime": "2026-11-17",
+        "furnace": "F2602",
+        "unit": "热轧1线"
+      },
+      {
+        "coil": "C2612001-02-00",
+        "spec": "0.8×1000",
+        "len": 0,
+        "state": "在制品",
+        "proc": "酸轧",
+        "weight": 206,
+        "plan": 260,
+        "done": 0,
+        "planTime": "2026-11-18",
+        "planEnd": "2026-11-20",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "酸轧2线"
+      }
+    ]
+  },
+  {
+    "id": "O261102002",
+    "lineNo": "20",
+    "material": "HD-33702",
+    "grade": "SPCC",
+    "qty": 760,
+    "route": [
+      "连铸",
+      "热轧",
+      "冷轧",
+      "酸轧",
+      "镀锌",
+      "连退",
+      "发运"
+    ],
+    "proc": {
+      "连铸": {
+        "plan": 0,
+        "done": 760,
+        "planTime": "2026-11-16",
+        "actualTime": "2026-11-17"
+      },
+      "热轧": {
+        "plan": 0,
+        "done": 760,
+        "planTime": "2026-11-18",
+        "actualTime": "2026-11-19"
+      },
+      "冷轧": {
+        "plan": 0,
+        "done": 760,
+        "planTime": "2026-11-19",
+        "actualTime": "2026-11-20"
+      },
+      "酸轧": {
+        "plan": 0,
+        "done": 760,
+        "planTime": "2026-11-21",
+        "actualTime": "2026-11-21"
+      },
+      "镀锌": {
+        "plan": 180,
+        "done": 0,
+        "planTime": "2026-11-23",
+        "planEnd": "2026-11-25",
+        "actualTime": "—"
+      },
+      "连退": null,
+      "发运": null
+    },
+    "coils": [
+      {
+        "coil": "C2612002-00-00",
+        "spec": "1.2×1120",
+        "len": 2000,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 227,
+        "plan": 0,
+        "done": 227,
+        "planTime": "2026-11-16",
+        "actualTime": "2026-11-17",
+        "furnace": "F2602",
+        "unit": "连铸1机"
+      },
+      {
+        "coil": "C2612002-01-00",
+        "spec": "0.8×1000",
+        "len": 0,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 209,
+        "plan": 0,
+        "done": 209,
+        "planTime": "2026-11-18",
+        "actualTime": "2026-11-19",
+        "furnace": "F2603",
+        "unit": "热轧2线"
+      },
+      {
+        "coil": "C2612002-01-01",
+        "spec": "2.5×1300",
+        "len": 2438,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 246,
+        "plan": 0,
+        "done": 246,
+        "planTime": "2026-11-18",
+        "actualTime": "2026-11-19",
+        "furnace": "F2604",
+        "unit": "热轧1线"
+      },
+      {
+        "coil": "C2612002-02-00",
+        "spec": "2.5×1300",
+        "len": 2438,
+        "state": "成品",
+        "proc": "冷轧",
+        "weight": 97,
+        "plan": 0,
+        "done": 97,
+        "planTime": "2026-11-19",
+        "actualTime": "2026-11-20",
+        "furnace": "F2604",
+        "unit": "冷轧1线"
+      },
+      {
+        "coil": "C2612002-02-01",
+        "spec": "4.0×1600",
+        "len": 2500,
+        "state": "成品",
+        "proc": "冷轧",
+        "weight": 158,
+        "plan": 0,
+        "done": 158,
+        "planTime": "2026-11-19",
+        "actualTime": "2026-11-20",
+        "furnace": "F2605",
+        "unit": "冷轧2线"
+      },
+      {
+        "coil": "C2612002-03-00",
+        "spec": "4.0×1600",
+        "len": 2500,
+        "state": "成品",
+        "proc": "酸轧",
+        "weight": 98,
+        "plan": 0,
+        "done": 98,
+        "planTime": "2026-11-21",
+        "actualTime": "2026-11-21",
+        "furnace": "F2605",
+        "unit": "酸轧2线"
+      },
+      {
+        "coil": "C2612002-03-01",
+        "spec": "1.5×1200",
+        "len": 2000,
+        "state": "成品",
+        "proc": "酸轧",
+        "weight": 192,
+        "plan": 0,
+        "done": 192,
+        "planTime": "2026-11-21",
+        "actualTime": "2026-11-21",
+        "furnace": "F2606",
+        "unit": "酸轧1线"
+      },
+      {
+        "coil": "C2612002-04-00",
+        "spec": "1.5×1200",
+        "len": 2000,
+        "state": "在制品",
+        "proc": "镀锌",
+        "weight": 215,
+        "plan": 180,
+        "done": 0,
+        "planTime": "2026-11-23",
+        "planEnd": "2026-11-25",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "镀锌1线"
+      },
+      {
+        "coil": "C2612002-04-01",
+        "spec": "2.2×1200",
+        "len": 0,
+        "state": "在制品",
+        "proc": "镀锌",
+        "weight": 120,
+        "plan": 0,
+        "done": 0,
+        "planTime": "2026-11-23",
+        "planEnd": "2026-11-25",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "镀锌2线"
+      }
+    ]
+  },
+  {
+    "id": "O261102003",
+    "lineNo": "30",
+    "material": "HD-33703",
+    "grade": "DX51D",
+    "qty": 880,
+    "route": [
+      "连铸",
+      "热轧",
+      "冷轧",
+      "酸轧",
+      "连退",
+      "发运"
+    ],
+    "proc": {
+      "连铸": {
+        "plan": 0,
+        "done": 880,
+        "planTime": "2026-11-17",
+        "actualTime": "2026-11-18"
+      },
+      "热轧": {
+        "plan": 0,
+        "done": 880,
+        "planTime": "2026-11-18",
+        "actualTime": "2026-11-19"
+      },
+      "冷轧": {
+        "plan": 0,
+        "done": 880,
+        "planTime": "2026-11-19",
+        "actualTime": "2026-11-20"
+      },
+      "酸轧": {
+        "plan": 0,
+        "done": 880,
+        "planTime": "2026-11-21",
+        "actualTime": "2026-11-21"
+      },
+      "连退": {
+        "plan": 0,
+        "done": 880,
+        "planTime": "2026-11-23",
+        "actualTime": "2026-11-23"
+      },
+      "发运": {
+        "plan": 0,
+        "done": 880,
+        "planTime": "2026-11-25",
+        "actualTime": "2026-11-25"
+      }
+    },
+    "coils": [
+      {
+        "coil": "C2612003-00-00",
+        "spec": "0.8×1000",
+        "len": 0,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 136,
+        "plan": 0,
+        "done": 136,
+        "planTime": "2026-11-17",
+        "actualTime": "2026-11-18",
+        "furnace": "F2603",
+        "unit": "连铸2机"
+      },
+      {
+        "coil": "C2612003-00-01",
+        "spec": "2.5×1300",
+        "len": 2438,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 143,
+        "plan": 0,
+        "done": 143,
+        "planTime": "2026-11-17",
+        "actualTime": "2026-11-18",
+        "furnace": "F2604",
+        "unit": "连铸1机"
+      },
+      {
+        "coil": "C2612003-01-00",
+        "spec": "2.5×1300",
+        "len": 2438,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 195,
+        "plan": 0,
+        "done": 195,
+        "planTime": "2026-11-18",
+        "actualTime": "2026-11-19",
+        "furnace": "F2604",
+        "unit": "热轧1线"
+      },
+      {
+        "coil": "C2612003-01-01",
+        "spec": "4.0×1600",
+        "len": 2500,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 149,
+        "plan": 0,
+        "done": 149,
+        "planTime": "2026-11-18",
+        "actualTime": "2026-11-19",
+        "furnace": "F2605",
+        "unit": "热轧2线"
+      },
+      {
+        "coil": "C2612003-02-00",
+        "spec": "4.0×1600",
+        "len": 2500,
+        "state": "成品",
+        "proc": "冷轧",
+        "weight": 101,
+        "plan": 0,
+        "done": 101,
+        "planTime": "2026-11-19",
+        "actualTime": "2026-11-20",
+        "furnace": "F2605",
+        "unit": "冷轧2线"
+      },
+      {
+        "coil": "C2612003-02-01",
+        "spec": "1.5×1200",
+        "len": 2000,
+        "state": "成品",
+        "proc": "冷轧",
+        "weight": 147,
+        "plan": 0,
+        "done": 147,
+        "planTime": "2026-11-19",
+        "actualTime": "2026-11-20",
+        "furnace": "F2606",
+        "unit": "冷轧1线"
+      },
+      {
+        "coil": "C2612003-03-00",
+        "spec": "1.5×1200",
+        "len": 2000,
+        "state": "成品",
+        "proc": "酸轧",
+        "weight": 225,
+        "plan": 0,
+        "done": 225,
+        "planTime": "2026-11-21",
+        "actualTime": "2026-11-21",
+        "furnace": "F2606",
+        "unit": "酸轧1线"
+      },
+      {
+        "coil": "C2612003-04-00",
+        "spec": "2.2×1200",
+        "len": 0,
+        "state": "成品",
+        "proc": "连退",
+        "weight": 116,
+        "plan": 0,
+        "done": 116,
+        "planTime": "2026-11-23",
+        "actualTime": "2026-11-23",
+        "furnace": "F2607",
+        "unit": "连退2线"
+      },
+      {
+        "coil": "C2612003-04-01",
+        "spec": "2.0×1250",
+        "len": 2438,
+        "state": "成品",
+        "proc": "连退",
+        "weight": 173,
+        "plan": 0,
+        "done": 173,
+        "planTime": "2026-11-23",
+        "actualTime": "2026-11-23",
+        "furnace": "F2608",
+        "unit": "连退1线"
+      },
+      {
+        "coil": "C2612003-05-00",
+        "spec": "2.0×1250",
+        "len": 2438,
+        "state": "成品",
+        "proc": "发运",
+        "weight": 152,
+        "plan": 0,
+        "done": 152,
+        "planTime": "2026-11-25",
+        "actualTime": "2026-11-25",
+        "furnace": "F2608",
+        "unit": "发运班组"
+      },
+      {
+        "coil": "C2612003-05-01",
+        "spec": "3.0×1500",
+        "len": 2500,
+        "state": "成品",
+        "proc": "发运",
+        "weight": 155,
+        "plan": 0,
+        "done": 155,
+        "planTime": "2026-11-25",
+        "actualTime": "2026-11-25",
+        "furnace": "F2609",
+        "unit": "发运班组"
+      }
+    ]
+  },
+  {
+    "id": "O261102004",
+    "lineNo": "40",
+    "material": "HD-33704",
+    "grade": "DC01",
+    "qty": 1020,
+    "route": [
+      "连铸",
+      "热轧",
+      "开平",
+      "热处理",
+      "发运"
+    ],
+    "proc": {
+      "连铸": {
+        "plan": 180,
+        "done": 0,
+        "planTime": "2026-11-20",
+        "planEnd": "2026-11-23",
+        "actualTime": "—"
+      },
+      "热轧": null,
+      "开平": null,
+      "热处理": null,
+      "发运": null
+    },
+    "coils": [
+      {
+        "coil": "C2612004-00-00",
+        "spec": "2.5×1300",
+        "len": 2438,
+        "state": "在制品",
+        "proc": "连铸",
+        "weight": 150,
+        "plan": 180,
+        "done": 0,
+        "planTime": "2026-11-20",
+        "planEnd": "2026-11-23",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "连铸1机"
+      },
+      {
+        "coil": "C2612004-00-01",
+        "spec": "4.0×1600",
+        "len": 2500,
+        "state": "在制品",
+        "proc": "连铸",
+        "weight": 154,
+        "plan": 0,
+        "done": 0,
+        "planTime": "2026-11-20",
+        "planEnd": "2026-11-23",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "连铸2机"
+      }
+    ]
+  },
+  {
+    "id": "O261102005",
+    "lineNo": "50",
+    "material": "HD-33705",
+    "grade": "SGCC",
+    "qty": 1200,
+    "route": [
+      "连铸",
+      "热轧",
+      "发运"
+    ],
+    "subs": [
+      {
+        "proc": "热轧",
+        "date": "2026-11-17",
+        "state": "已充当",
+        "qty": 120
+      }
+    ],
+    "proc": {
+      "连铸": {
+        "plan": 0,
+        "done": 1200,
+        "planTime": "2026-11-15",
+        "actualTime": "2026-11-15"
+      },
+      "热轧": {
+        "plan": 0,
+        "done": 1200,
+        "planTime": "2026-11-16",
+        "actualTime": "2026-11-16"
+      },
+      "发运": {
+        "plan": 260,
+        "done": 0,
+        "planTime": "2026-11-18",
+        "planEnd": "2026-11-21",
+        "actualTime": "—"
+      }
+    },
+    "coils": [
+      {
+        "coil": "C2612005-00-00",
+        "spec": "4.0×1600",
+        "len": 2500,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 214,
+        "plan": 0,
+        "done": 214,
+        "planTime": "2026-11-15",
+        "actualTime": "2026-11-15",
+        "furnace": "F2605",
+        "unit": "连铸2机"
+      },
+      {
+        "coil": "C2612005-01-00",
+        "spec": "1.5×1200",
+        "len": 2000,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 109,
+        "plan": 0,
+        "done": 109,
+        "planTime": "2026-11-16",
+        "actualTime": "2026-11-16",
+        "furnace": "F2606",
+        "unit": "热轧1线"
+      },
+      {
+        "coil": "C2612005-01-01",
+        "spec": "2.2×1200",
+        "len": 0,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 241,
+        "plan": 0,
+        "done": 241,
+        "planTime": "2026-11-16",
+        "actualTime": "2026-11-16",
+        "furnace": "F2607",
+        "unit": "热轧2线"
+      },
+      {
+        "coil": "C2612005-S1",
+        "spec": "5.0×1600",
+        "len": 2500,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 120,
+        "plan": 0,
+        "done": 0,
+        "sub": 120,
+        "subDate": "2026-11-17",
+        "planTime": "—",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "热轧1线"
+      },
+      {
+        "coil": "C2612005-02-00",
+        "spec": "2.2×1200",
+        "len": 0,
+        "state": "在制品",
+        "proc": "发运",
+        "weight": 236,
+        "plan": 260,
+        "done": 0,
+        "planTime": "2026-11-18",
+        "planEnd": "2026-11-21",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "发运班组"
+      },
+      {
+        "coil": "C2612005-02-01",
+        "spec": "2.0×1250",
+        "len": 2438,
+        "state": "在制品",
+        "proc": "发运",
+        "weight": 214,
+        "plan": 0,
+        "done": 0,
+        "planTime": "2026-11-18",
+        "planEnd": "2026-11-21",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "发运班组"
+      }
+    ]
+  },
+  {
+    "id": "O261102006",
+    "lineNo": "60",
+    "material": "HD-33706",
+    "grade": "SAPH440",
+    "qty": 1350,
+    "route": [
+      "连铸",
+      "热轧",
+      "开平",
+      "酸轧",
+      "发运"
+    ],
+    "proc": {
+      "连铸": {
+        "plan": 0,
+        "done": 1350,
+        "planTime": "2026-11-17",
+        "actualTime": "2026-11-17"
+      },
+      "热轧": {
+        "plan": 0,
+        "done": 1350,
+        "planTime": "2026-11-18",
+        "actualTime": "2026-11-19"
+      },
+      "开平": {
+        "plan": 0,
+        "done": 1350,
+        "planTime": "2026-11-20",
+        "actualTime": "2026-11-21"
+      },
+      "酸轧": {
+        "plan": 0,
+        "done": 1350,
+        "planTime": "2026-11-22",
+        "actualTime": "2026-11-23"
+      },
+      "发运": {
+        "plan": 320,
+        "done": 0,
+        "planTime": "2026-11-23",
+        "planEnd": "2026-11-26",
+        "actualTime": "—"
+      }
+    },
+    "coils": [
+      {
+        "coil": "C2612006-00-00",
+        "spec": "1.5×1200",
+        "len": 2000,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 114,
+        "plan": 0,
+        "done": 114,
+        "planTime": "2026-11-17",
+        "actualTime": "2026-11-17",
+        "furnace": "F2606",
+        "unit": "连铸1机"
+      },
+      {
+        "coil": "C2612006-01-00",
+        "spec": "2.2×1200",
+        "len": 0,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 226,
+        "plan": 0,
+        "done": 226,
+        "planTime": "2026-11-18",
+        "actualTime": "2026-11-19",
+        "furnace": "F2607",
+        "unit": "热轧2线"
+      },
+      {
+        "coil": "C2612006-02-00",
+        "spec": "2.0×1250",
+        "len": 2438,
+        "state": "成品",
+        "proc": "开平",
+        "weight": 204,
+        "plan": 0,
+        "done": 204,
+        "planTime": "2026-11-20",
+        "actualTime": "2026-11-21",
+        "furnace": "F2608",
+        "unit": "开平1线"
+      },
+      {
+        "coil": "C2612006-03-00",
+        "spec": "3.0×1500",
+        "len": 2500,
+        "state": "成品",
+        "proc": "酸轧",
+        "weight": 200,
+        "plan": 0,
+        "done": 200,
+        "planTime": "2026-11-22",
+        "actualTime": "2026-11-23",
+        "furnace": "F2609",
+        "unit": "酸轧2线"
+      },
+      {
+        "coil": "C2612006-04-00",
+        "spec": "1.2×1120",
+        "len": 2000,
+        "state": "在制品",
+        "proc": "发运",
+        "weight": 150,
+        "plan": 320,
+        "done": 0,
+        "planTime": "2026-11-23",
+        "planEnd": "2026-11-25",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "发运班组"
+      }
+    ]
+  },
+  {
+    "id": "O261102007",
+    "lineNo": "70",
+    "material": "HD-33707",
+    "grade": "SPHC",
+    "qty": 1500,
+    "route": [
+      "连铸",
+      "热轧",
+      "酸轧",
+      "镀锌",
+      "发运"
+    ],
+    "proc": {
+      "连铸": {
+        "plan": 0,
+        "done": 1500,
+        "planTime": "2026-11-19",
+        "actualTime": "2026-11-19"
+      },
+      "热轧": {
+        "plan": 0,
+        "done": 1500,
+        "planTime": "2026-11-21",
+        "actualTime": "2026-11-21"
+      },
+      "酸轧": {
+        "plan": 0,
+        "done": 1500,
+        "planTime": "2026-11-22",
+        "actualTime": "2026-11-23"
+      },
+      "镀锌": {
+        "plan": 0,
+        "done": 1500,
+        "planTime": "2026-11-24",
+        "actualTime": "2026-11-25"
+      },
+      "发运": {
+        "plan": 0,
+        "done": 1500,
+        "planTime": "2026-11-26",
+        "actualTime": "2026-11-27"
+      }
+    },
+    "coils": [
+      {
+        "coil": "C2612007-00-00",
+        "spec": "2.2×1200",
+        "len": 0,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 122,
+        "plan": 0,
+        "done": 122,
+        "planTime": "2026-11-19",
+        "actualTime": "2026-11-19",
+        "furnace": "F2607",
+        "unit": "连铸2机"
+      },
+      {
+        "coil": "C2612007-00-01",
+        "spec": "2.0×1250",
+        "len": 2438,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 180,
+        "plan": 0,
+        "done": 180,
+        "planTime": "2026-11-19",
+        "actualTime": "2026-11-19",
+        "furnace": "F2608",
+        "unit": "连铸1机"
+      },
+      {
+        "coil": "C2612007-01-00",
+        "spec": "2.0×1250",
+        "len": 2438,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 184,
+        "plan": 0,
+        "done": 184,
+        "planTime": "2026-11-21",
+        "actualTime": "2026-11-21",
+        "furnace": "F2608",
+        "unit": "热轧1线"
+      },
+      {
+        "coil": "C2612007-02-00",
+        "spec": "3.0×1500",
+        "len": 2500,
+        "state": "成品",
+        "proc": "酸轧",
+        "weight": 224,
+        "plan": 0,
+        "done": 224,
+        "planTime": "2026-11-22",
+        "actualTime": "2026-11-23",
+        "furnace": "F2609",
+        "unit": "酸轧2线"
+      },
+      {
+        "coil": "C2612007-03-00",
+        "spec": "1.2×1120",
+        "len": 2000,
+        "state": "成品",
+        "proc": "镀锌",
+        "weight": 189,
+        "plan": 0,
+        "done": 189,
+        "planTime": "2026-11-24",
+        "actualTime": "2026-11-25",
+        "furnace": "F2610",
+        "unit": "镀锌1线"
+      },
+      {
+        "coil": "C2612007-03-01",
+        "spec": "0.8×1000",
+        "len": 0,
+        "state": "成品",
+        "proc": "镀锌",
+        "weight": 127,
+        "plan": 0,
+        "done": 127,
+        "planTime": "2026-11-24",
+        "actualTime": "2026-11-25",
+        "furnace": "F2611",
+        "unit": "镀锌2线"
+      },
+      {
+        "coil": "C2612007-04-00",
+        "spec": "0.8×1000",
+        "len": 0,
+        "state": "成品",
+        "proc": "发运",
+        "weight": 105,
+        "plan": 0,
+        "done": 105,
+        "planTime": "2026-11-26",
+        "actualTime": "2026-11-27",
+        "furnace": "F2611",
+        "unit": "发运班组"
+      },
+      {
+        "coil": "C2612007-04-01",
+        "spec": "2.5×1300",
+        "len": 2438,
+        "state": "成品",
+        "proc": "发运",
+        "weight": 110,
+        "plan": 0,
+        "done": 110,
+        "planTime": "2026-11-26",
+        "actualTime": "2026-11-27",
+        "furnace": "F2612",
+        "unit": "发运班组"
+      }
+    ]
+  },
+  {
+    "id": "O261102008",
+    "lineNo": "80",
+    "material": "HD-33708",
+    "grade": "DC06",
+    "qty": 480,
+    "route": [
+      "连铸",
+      "热轧",
+      "冷轧",
+      "酸轧",
+      "镀锌",
+      "连退",
+      "发运"
+    ],
+    "proc": {
+      "连铸": {
+        "plan": 120,
+        "done": 0,
+        "planTime": "2026-11-17",
+        "planEnd": "2026-11-19",
+        "actualTime": "—"
+      },
+      "热轧": null,
+      "冷轧": null,
+      "酸轧": null,
+      "镀锌": null,
+      "连退": null,
+      "发运": null
+    },
+    "coils": [
+      {
+        "coil": "C2612008-00-00",
+        "spec": "2.0×1250",
+        "len": 2438,
+        "state": "在制品",
+        "proc": "连铸",
+        "weight": 228,
+        "plan": 120,
+        "done": 0,
+        "planTime": "2026-11-17",
+        "planEnd": "2026-11-19",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "连铸1机"
+      },
+      {
+        "coil": "C2612008-00-01",
+        "spec": "3.0×1500",
+        "len": 2500,
+        "state": "在制品",
+        "proc": "连铸",
+        "weight": 174,
+        "plan": 0,
+        "done": 0,
+        "planTime": "2026-11-17",
+        "planEnd": "2026-11-19",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "连铸2机"
+      }
+    ]
+  },
+  {
+    "id": "O261102009",
+    "lineNo": "90",
+    "material": "HD-33709",
+    "grade": "ST12",
+    "qty": 620,
+    "route": [
+      "连铸",
+      "热轧",
+      "冷轧",
+      "酸轧",
+      "连退",
+      "发运"
+    ],
+    "proc": {
+      "连铸": {
+        "plan": 0,
+        "done": 620,
+        "planTime": "2026-11-18",
+        "actualTime": "2026-11-19"
+      },
+      "热轧": {
+        "plan": 0,
+        "done": 620,
+        "planTime": "2026-11-20",
+        "actualTime": "2026-11-21"
+      },
+      "冷轧": {
+        "plan": 120,
+        "done": 0,
+        "planTime": "2026-11-21",
+        "planEnd": "2026-11-24",
+        "actualTime": "—"
+      },
+      "酸轧": null,
+      "连退": null,
+      "发运": null
+    },
+    "coils": [
+      {
+        "coil": "C2612009-00-00",
+        "spec": "3.0×1500",
+        "len": 2500,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 194,
+        "plan": 0,
+        "done": 194,
+        "planTime": "2026-11-18",
+        "actualTime": "2026-11-19",
+        "furnace": "F2609",
+        "unit": "连铸2机"
+      },
+      {
+        "coil": "C2612009-00-01",
+        "spec": "1.2×1120",
+        "len": 2000,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 204,
+        "plan": 0,
+        "done": 204,
+        "planTime": "2026-11-18",
+        "actualTime": "2026-11-19",
+        "furnace": "F2610",
+        "unit": "连铸1机"
+      },
+      {
+        "coil": "C2612009-01-00",
+        "spec": "1.2×1120",
+        "len": 2000,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 249,
+        "plan": 0,
+        "done": 249,
+        "planTime": "2026-11-20",
+        "actualTime": "2026-11-21",
+        "furnace": "F2610",
+        "unit": "热轧1线"
+      },
+      {
+        "coil": "C2612009-01-01",
+        "spec": "0.8×1000",
+        "len": 0,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 122,
+        "plan": 0,
+        "done": 122,
+        "planTime": "2026-11-20",
+        "actualTime": "2026-11-21",
+        "furnace": "F2611",
+        "unit": "热轧2线"
+      },
+      {
+        "coil": "C2612009-02-00",
+        "spec": "0.8×1000",
+        "len": 0,
+        "state": "在制品",
+        "proc": "冷轧",
+        "weight": 221,
+        "plan": 120,
+        "done": 0,
+        "planTime": "2026-11-21",
+        "planEnd": "2026-11-24",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "冷轧2线"
+      }
+    ]
+  },
+  {
+    "id": "O261102010",
+    "lineNo": "100",
+    "material": "HD-33710",
+    "grade": "DX53D",
+    "qty": 760,
+    "route": [
+      "连铸",
+      "热轧",
+      "开平",
+      "热处理",
+      "发运"
+    ],
+    "subs": [
+      {
+        "proc": "热轧",
+        "date": "2026-11-18",
+        "state": "已充当",
+        "qty": 260
+      },
+      {
+        "proc": "开平",
+        "date": "2026-11-20",
+        "state": "已充当",
+        "qty": 120
+      },
+      {
+        "proc": "热处理",
+        "date": "2026-11-21",
+        "state": "已充当",
+        "qty": 180
+      }
+    ],
+    "proc": {
+      "连铸": {
+        "plan": 0,
+        "done": 760,
+        "planTime": "2026-11-16",
+        "actualTime": "2026-11-17"
+      },
+      "热轧": {
+        "plan": 0,
+        "done": 760,
+        "planTime": "2026-11-17",
+        "actualTime": "2026-11-18"
+      },
+      "开平": {
+        "plan": 0,
+        "done": 760,
+        "planTime": "2026-11-19",
+        "actualTime": "2026-11-19"
+      },
+      "热处理": {
+        "plan": 0,
+        "done": 760,
+        "planTime": "2026-11-20",
+        "actualTime": "2026-11-20"
+      },
+      "发运": {
+        "plan": 320,
+        "done": 0,
+        "planTime": "2026-11-22",
+        "planEnd": "2026-11-25",
+        "actualTime": "—"
+      }
+    },
+    "coils": [
+      {
+        "coil": "C2612010-00-00",
+        "spec": "1.2×1120",
+        "len": 2000,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 228,
+        "plan": 0,
+        "done": 228,
+        "planTime": "2026-11-16",
+        "actualTime": "2026-11-17",
+        "furnace": "F2610",
+        "unit": "连铸1机"
+      },
+      {
+        "coil": "C2612010-00-01",
+        "spec": "0.8×1000",
+        "len": 0,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 118,
+        "plan": 0,
+        "done": 118,
+        "planTime": "2026-11-16",
+        "actualTime": "2026-11-17",
+        "furnace": "F2611",
+        "unit": "连铸2机"
+      },
+      {
+        "coil": "C2612010-01-00",
+        "spec": "0.8×1000",
+        "len": 0,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 176,
+        "plan": 0,
+        "done": 176,
+        "planTime": "2026-11-17",
+        "actualTime": "2026-11-18",
+        "furnace": "F2611",
+        "unit": "热轧2线"
+      },
+      {
+        "coil": "C2612010-01-01",
+        "spec": "2.5×1300",
+        "len": 2438,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 238,
+        "plan": 0,
+        "done": 238,
+        "planTime": "2026-11-17",
+        "actualTime": "2026-11-18",
+        "furnace": "F2612",
+        "unit": "热轧1线"
+      },
+      {
+        "coil": "C2612010-S1",
+        "spec": "5.0×1600",
+        "len": 2438,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 260,
+        "plan": 0,
+        "done": 0,
+        "sub": 260,
+        "subDate": "2026-11-18",
+        "planTime": "—",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "热轧1线"
+      },
+      {
+        "coil": "C2612010-02-00",
+        "spec": "2.5×1300",
+        "len": 2438,
+        "state": "成品",
+        "proc": "开平",
+        "weight": 137,
+        "plan": 0,
+        "done": 137,
+        "planTime": "2026-11-19",
+        "actualTime": "2026-11-19",
+        "furnace": "F2612",
+        "unit": "开平1线"
+      },
+      {
+        "coil": "C2612010-02-01",
+        "spec": "4.0×1600",
+        "len": 2500,
+        "state": "成品",
+        "proc": "开平",
+        "weight": 125,
+        "plan": 0,
+        "done": 125,
+        "planTime": "2026-11-19",
+        "actualTime": "2026-11-19",
+        "furnace": "F2613",
+        "unit": "开平2线"
+      },
+      {
+        "coil": "C2612010-S2",
+        "spec": "5.0×1600",
+        "len": 2438,
+        "state": "成品",
+        "proc": "开平",
+        "weight": 120,
+        "plan": 0,
+        "done": 0,
+        "sub": 120,
+        "subDate": "2026-11-20",
+        "planTime": "—",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "开平1线"
+      },
+      {
+        "coil": "C2612010-03-00",
+        "spec": "4.0×1600",
+        "len": 2500,
+        "state": "成品",
+        "proc": "热处理",
+        "weight": 206,
+        "plan": 0,
+        "done": 206,
+        "planTime": "2026-11-20",
+        "actualTime": "2026-11-20",
+        "furnace": "F2613",
+        "unit": "罩退2线"
+      },
+      {
+        "coil": "C2612010-03-01",
+        "spec": "1.5×1200",
+        "len": 2000,
+        "state": "成品",
+        "proc": "热处理",
+        "weight": 245,
+        "plan": 0,
+        "done": 245,
+        "planTime": "2026-11-20",
+        "actualTime": "2026-11-20",
+        "furnace": "F2614",
+        "unit": "罩退1线"
+      },
+      {
+        "coil": "C2612010-S3",
+        "spec": "5.0×1600",
+        "len": 2438,
+        "state": "成品",
+        "proc": "热处理",
+        "weight": 180,
+        "plan": 0,
+        "done": 0,
+        "sub": 180,
+        "subDate": "2026-11-21",
+        "planTime": "—",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "罩退1线"
+      },
+      {
+        "coil": "C2612010-04-00",
+        "spec": "1.5×1200",
+        "len": 2000,
+        "state": "在制品",
+        "proc": "发运",
+        "weight": 228,
+        "plan": 320,
+        "done": 0,
+        "planTime": "2026-11-22",
+        "planEnd": "2026-11-25",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "发运班组"
+      }
+    ]
+  },
+  {
+    "id": "O261102011",
+    "lineNo": "110",
+    "material": "HD-33711",
+    "grade": "SS400",
+    "qty": 880,
+    "route": [
+      "连铸",
+      "热轧",
+      "发运"
+    ],
+    "proc": {
+      "连铸": {
+        "plan": 0,
+        "done": 880,
+        "planTime": "2026-11-17",
+        "actualTime": "2026-11-18"
+      },
+      "热轧": {
+        "plan": 0,
+        "done": 880,
+        "planTime": "2026-11-18",
+        "actualTime": "2026-11-18"
+      },
+      "发运": {
+        "plan": 0,
+        "done": 880,
+        "planTime": "2026-11-19",
+        "actualTime": "2026-11-19"
+      }
+    },
+    "coils": [
+      {
+        "coil": "C2612011-00-00",
+        "spec": "0.8×1000",
+        "len": 0,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 182,
+        "plan": 0,
+        "done": 182,
+        "planTime": "2026-11-17",
+        "actualTime": "2026-11-18",
+        "furnace": "F2611",
+        "unit": "连铸2机"
+      },
+      {
+        "coil": "C2612011-00-01",
+        "spec": "2.5×1300",
+        "len": 2438,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 181,
+        "plan": 0,
+        "done": 181,
+        "planTime": "2026-11-17",
+        "actualTime": "2026-11-18",
+        "furnace": "F2612",
+        "unit": "连铸1机"
+      },
+      {
+        "coil": "C2612011-01-00",
+        "spec": "2.5×1300",
+        "len": 2438,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 245,
+        "plan": 0,
+        "done": 245,
+        "planTime": "2026-11-18",
+        "actualTime": "2026-11-18",
+        "furnace": "F2612",
+        "unit": "热轧1线"
+      },
+      {
+        "coil": "C2612011-01-01",
+        "spec": "4.0×1600",
+        "len": 2500,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 134,
+        "plan": 0,
+        "done": 134,
+        "planTime": "2026-11-18",
+        "actualTime": "2026-11-18",
+        "furnace": "F2613",
+        "unit": "热轧2线"
+      },
+      {
+        "coil": "C2612011-02-00",
+        "spec": "4.0×1600",
+        "len": 2500,
+        "state": "成品",
+        "proc": "发运",
+        "weight": 197,
+        "plan": 0,
+        "done": 197,
+        "planTime": "2026-11-19",
+        "actualTime": "2026-11-19",
+        "furnace": "F2613",
+        "unit": "发运班组"
+      }
+    ]
+  },
+  {
+    "id": "O261102012",
+    "lineNo": "120",
+    "material": "HD-33712",
+    "grade": "Q235B",
+    "qty": 1020,
+    "route": [
+      "连铸",
+      "热轧",
+      "开平",
+      "酸轧",
+      "发运"
+    ],
+    "proc": {
+      "连铸": {
+        "plan": 180,
+        "done": 0,
+        "planTime": "2026-11-16",
+        "planEnd": "2026-11-19",
+        "actualTime": "—"
+      },
+      "热轧": null,
+      "开平": null,
+      "酸轧": null,
+      "发运": null
+    },
+    "coils": [
+      {
+        "coil": "C2612012-00-00",
+        "spec": "2.5×1300",
+        "len": 2438,
+        "state": "在制品",
+        "proc": "连铸",
+        "weight": 167,
+        "plan": 180,
+        "done": 0,
+        "planTime": "2026-11-16",
+        "planEnd": "2026-11-18",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "连铸1机"
+      },
+      {
+        "coil": "C2612012-00-01",
+        "spec": "4.0×1600",
+        "len": 2500,
+        "state": "在制品",
+        "proc": "连铸",
+        "weight": 153,
+        "plan": 0,
+        "done": 0,
+        "planTime": "2026-11-16",
+        "planEnd": "2026-11-18",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "连铸2机"
+      }
+    ]
+  },
+  {
+    "id": "O261102013",
+    "lineNo": "130",
+    "material": "HD-33713",
+    "grade": "Q355B",
+    "qty": 1200,
+    "route": [
+      "连铸",
+      "热轧",
+      "酸轧",
+      "镀锌",
+      "发运"
+    ],
+    "proc": {
+      "连铸": {
+        "plan": 0,
+        "done": 1200,
+        "planTime": "2026-11-18",
+        "actualTime": "2026-11-18"
+      },
+      "热轧": {
+        "plan": 0,
+        "done": 1200,
+        "planTime": "2026-11-20",
+        "actualTime": "2026-11-21"
+      },
+      "酸轧": {
+        "plan": 120,
+        "done": 0,
+        "planTime": "2026-11-21",
+        "planEnd": "2026-11-24",
+        "actualTime": "—"
+      },
+      "镀锌": null,
+      "发运": null
+    },
+    "coils": [
+      {
+        "coil": "C2612013-00-00",
+        "spec": "4.0×1600",
+        "len": 2500,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 130,
+        "plan": 0,
+        "done": 130,
+        "planTime": "2026-11-18",
+        "actualTime": "2026-11-18",
+        "furnace": "F2613",
+        "unit": "连铸2机"
+      },
+      {
+        "coil": "C2612013-00-01",
+        "spec": "1.5×1200",
+        "len": 2000,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 236,
+        "plan": 0,
+        "done": 236,
+        "planTime": "2026-11-18",
+        "actualTime": "2026-11-18",
+        "furnace": "F2614",
+        "unit": "连铸1机"
+      },
+      {
+        "coil": "C2612013-01-00",
+        "spec": "1.5×1200",
+        "len": 2000,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 242,
+        "plan": 0,
+        "done": 242,
+        "planTime": "2026-11-20",
+        "actualTime": "2026-11-21",
+        "furnace": "F2614",
+        "unit": "热轧1线"
+      },
+      {
+        "coil": "C2612013-02-00",
+        "spec": "2.2×1200",
+        "len": 0,
+        "state": "在制品",
+        "proc": "酸轧",
+        "weight": 104,
+        "plan": 120,
+        "done": 0,
+        "planTime": "2026-11-21",
+        "planEnd": "2026-11-23",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "酸轧2线"
+      }
+    ]
+  },
+  {
+    "id": "O261102014",
+    "lineNo": "140",
+    "material": "HD-33714",
+    "grade": "SPCC",
+    "qty": 1350,
+    "route": [
+      "连铸",
+      "热轧",
+      "冷轧",
+      "酸轧",
+      "镀锌",
+      "连退",
+      "发运"
+    ],
+    "proc": {
+      "连铸": {
+        "plan": 0,
+        "done": 1350,
+        "planTime": "2026-11-17",
+        "actualTime": "2026-11-17"
+      },
+      "热轧": {
+        "plan": 0,
+        "done": 1350,
+        "planTime": "2026-11-18",
+        "actualTime": "2026-11-19"
+      },
+      "冷轧": {
+        "plan": 0,
+        "done": 1350,
+        "planTime": "2026-11-20",
+        "actualTime": "2026-11-21"
+      },
+      "酸轧": {
+        "plan": 0,
+        "done": 1350,
+        "planTime": "2026-11-22",
+        "actualTime": "2026-11-23"
+      },
+      "镀锌": {
+        "plan": 260,
+        "done": 0,
+        "planTime": "2026-11-23",
+        "planEnd": "2026-11-26",
+        "actualTime": "—"
+      },
+      "连退": null,
+      "发运": null
+    },
+    "coils": [
+      {
+        "coil": "C2612014-00-00",
+        "spec": "1.5×1200",
+        "len": 2000,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 180,
+        "plan": 0,
+        "done": 180,
+        "planTime": "2026-11-17",
+        "actualTime": "2026-11-17",
+        "furnace": "F2614",
+        "unit": "连铸1机"
+      },
+      {
+        "coil": "C2612014-01-00",
+        "spec": "2.2×1200",
+        "len": 0,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 245,
+        "plan": 0,
+        "done": 245,
+        "planTime": "2026-11-18",
+        "actualTime": "2026-11-19",
+        "furnace": "F2615",
+        "unit": "热轧2线"
+      },
+      {
+        "coil": "C2612014-01-01",
+        "spec": "2.0×1250",
+        "len": 2438,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 96,
+        "plan": 0,
+        "done": 96,
+        "planTime": "2026-11-18",
+        "actualTime": "2026-11-19",
+        "furnace": "F2616",
+        "unit": "热轧1线"
+      },
+      {
+        "coil": "C2612014-02-00",
+        "spec": "2.0×1250",
+        "len": 2438,
+        "state": "成品",
+        "proc": "冷轧",
+        "weight": 122,
+        "plan": 0,
+        "done": 122,
+        "planTime": "2026-11-20",
+        "actualTime": "2026-11-21",
+        "furnace": "F2616",
+        "unit": "冷轧1线"
+      },
+      {
+        "coil": "C2612014-03-00",
+        "spec": "3.0×1500",
+        "len": 2500,
+        "state": "成品",
+        "proc": "酸轧",
+        "weight": 228,
+        "plan": 0,
+        "done": 228,
+        "planTime": "2026-11-22",
+        "actualTime": "2026-11-23",
+        "furnace": "F2617",
+        "unit": "酸轧2线"
+      },
+      {
+        "coil": "C2612014-04-00",
+        "spec": "1.2×1120",
+        "len": 2000,
+        "state": "在制品",
+        "proc": "镀锌",
+        "weight": 112,
+        "plan": 260,
+        "done": 0,
+        "planTime": "2026-11-23",
+        "planEnd": "2026-11-25",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "镀锌1线"
+      }
+    ]
+  },
+  {
+    "id": "O261102015",
+    "lineNo": "150",
+    "material": "HD-33715",
+    "grade": "DX51D",
+    "qty": 1500,
+    "route": [
+      "连铸",
+      "热轧",
+      "冷轧",
+      "酸轧",
+      "连退",
+      "发运"
+    ],
+    "subs": [
+      {
+        "proc": "热轧",
+        "date": "2026-11-18",
+        "state": "已充当",
+        "qty": 180
+      },
+      {
+        "proc": "冷轧",
+        "date": "2026-11-20",
+        "state": "已充当",
+        "qty": 260
+      },
+      {
+        "proc": "酸轧",
+        "date": "2026-11-21",
+        "state": "已充当",
+        "qty": 260
+      },
+      {
+        "proc": "连退",
+        "date": "2026-11-23",
+        "state": "已充当",
+        "qty": 120
+      }
+    ],
+    "proc": {
+      "连铸": {
+        "plan": 0,
+        "done": 1500,
+        "planTime": "2026-11-16",
+        "actualTime": "2026-11-16"
+      },
+      "热轧": {
+        "plan": 0,
+        "done": 1500,
+        "planTime": "2026-11-17",
+        "actualTime": "2026-11-18"
+      },
+      "冷轧": {
+        "plan": 0,
+        "done": 1500,
+        "planTime": "2026-11-19",
+        "actualTime": "2026-11-20"
+      },
+      "酸轧": {
+        "plan": 0,
+        "done": 1500,
+        "planTime": "2026-11-20",
+        "actualTime": "2026-11-21"
+      },
+      "连退": {
+        "plan": 0,
+        "done": 1500,
+        "planTime": "2026-11-22",
+        "actualTime": "2026-11-22"
+      },
+      "发运": {
+        "plan": 0,
+        "done": 1500,
+        "planTime": "2026-11-24",
+        "actualTime": "2026-11-24"
+      }
+    },
+    "coils": [
+      {
+        "coil": "C2612015-00-00",
+        "spec": "2.2×1200",
+        "len": 0,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 168,
+        "plan": 0,
+        "done": 168,
+        "planTime": "2026-11-16",
+        "actualTime": "2026-11-16",
+        "furnace": "F2615",
+        "unit": "连铸2机"
+      },
+      {
+        "coil": "C2612015-00-01",
+        "spec": "2.0×1250",
+        "len": 2438,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 156,
+        "plan": 0,
+        "done": 156,
+        "planTime": "2026-11-16",
+        "actualTime": "2026-11-16",
+        "furnace": "F2616",
+        "unit": "连铸1机"
+      },
+      {
+        "coil": "C2612015-01-00",
+        "spec": "2.0×1250",
+        "len": 2438,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 172,
+        "plan": 0,
+        "done": 172,
+        "planTime": "2026-11-17",
+        "actualTime": "2026-11-18",
+        "furnace": "F2616",
+        "unit": "热轧1线"
+      },
+      {
+        "coil": "C2612015-01-01",
+        "spec": "3.0×1500",
+        "len": 2500,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 229,
+        "plan": 0,
+        "done": 229,
+        "planTime": "2026-11-17",
+        "actualTime": "2026-11-18",
+        "furnace": "F2617",
+        "unit": "热轧2线"
+      },
+      {
+        "coil": "C2612015-S1",
+        "spec": "5.0×1600",
+        "len": 2500,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 180,
+        "plan": 0,
+        "done": 0,
+        "sub": 180,
+        "subDate": "2026-11-18",
+        "planTime": "—",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "热轧1线"
+      },
+      {
+        "coil": "C2612015-02-00",
+        "spec": "3.0×1500",
+        "len": 2500,
+        "state": "成品",
+        "proc": "冷轧",
+        "weight": 220,
+        "plan": 0,
+        "done": 220,
+        "planTime": "2026-11-19",
+        "actualTime": "2026-11-20",
+        "furnace": "F2617",
+        "unit": "冷轧2线"
+      },
+      {
+        "coil": "C2612015-02-01",
+        "spec": "1.2×1120",
+        "len": 2000,
+        "state": "成品",
+        "proc": "冷轧",
+        "weight": 245,
+        "plan": 0,
+        "done": 245,
+        "planTime": "2026-11-19",
+        "actualTime": "2026-11-20",
+        "furnace": "F2618",
+        "unit": "冷轧1线"
+      },
+      {
+        "coil": "C2612015-S2",
+        "spec": "5.0×1600",
+        "len": 2500,
+        "state": "成品",
+        "proc": "冷轧",
+        "weight": 260,
+        "plan": 0,
+        "done": 0,
+        "sub": 260,
+        "subDate": "2026-11-20",
+        "planTime": "—",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "冷轧1线"
+      },
+      {
+        "coil": "C2612015-03-00",
+        "spec": "1.2×1120",
+        "len": 2000,
+        "state": "成品",
+        "proc": "酸轧",
+        "weight": 190,
+        "plan": 0,
+        "done": 190,
+        "planTime": "2026-11-20",
+        "actualTime": "2026-11-21",
+        "furnace": "F2618",
+        "unit": "酸轧1线"
+      },
+      {
+        "coil": "C2612015-03-01",
+        "spec": "0.8×1000",
+        "len": 0,
+        "state": "成品",
+        "proc": "酸轧",
+        "weight": 208,
+        "plan": 0,
+        "done": 208,
+        "planTime": "2026-11-20",
+        "actualTime": "2026-11-21",
+        "furnace": "F2619",
+        "unit": "酸轧2线"
+      },
+      {
+        "coil": "C2612015-S3",
+        "spec": "5.0×1600",
+        "len": 2500,
+        "state": "成品",
+        "proc": "酸轧",
+        "weight": 260,
+        "plan": 0,
+        "done": 0,
+        "sub": 260,
+        "subDate": "2026-11-21",
+        "planTime": "—",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "酸轧1线"
+      },
+      {
+        "coil": "C2612015-04-00",
+        "spec": "0.8×1000",
+        "len": 0,
+        "state": "成品",
+        "proc": "连退",
+        "weight": 216,
+        "plan": 0,
+        "done": 216,
+        "planTime": "2026-11-22",
+        "actualTime": "2026-11-22",
+        "furnace": "F2619",
+        "unit": "连退2线"
+      },
+      {
+        "coil": "C2612015-S4",
+        "spec": "5.0×1600",
+        "len": 2500,
+        "state": "成品",
+        "proc": "连退",
+        "weight": 120,
+        "plan": 0,
+        "done": 0,
+        "sub": 120,
+        "subDate": "2026-11-23",
+        "planTime": "—",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "连退1线"
+      },
+      {
+        "coil": "C2612015-05-00",
+        "spec": "2.5×1300",
+        "len": 2438,
+        "state": "成品",
+        "proc": "发运",
+        "weight": 255,
+        "plan": 0,
+        "done": 255,
+        "planTime": "2026-11-24",
+        "actualTime": "2026-11-24",
+        "furnace": "F2620",
+        "unit": "发运班组"
+      },
+      {
+        "coil": "C2612015-05-01",
+        "spec": "4.0×1600",
+        "len": 2500,
+        "state": "成品",
+        "proc": "发运",
+        "weight": 136,
+        "plan": 0,
+        "done": 136,
+        "planTime": "2026-11-24",
+        "actualTime": "2026-11-24",
+        "furnace": "F2621",
+        "unit": "发运班组"
+      }
+    ]
+  },
+  {
+    "id": "O261102016",
+    "lineNo": "160",
+    "material": "HD-33716",
+    "grade": "DC01",
+    "qty": 480,
+    "route": [
+      "连铸",
+      "热轧",
+      "开平",
+      "热处理",
+      "发运"
+    ],
+    "proc": {
+      "连铸": {
+        "plan": 320,
+        "done": 0,
+        "planTime": "2026-11-20",
+        "planEnd": "2026-11-23",
+        "actualTime": "—"
+      },
+      "热轧": null,
+      "开平": null,
+      "热处理": null,
+      "发运": null
+    },
+    "coils": [
+      {
+        "coil": "C2612016-00-00",
+        "spec": "2.0×1250",
+        "len": 2438,
+        "state": "在制品",
+        "proc": "连铸",
+        "weight": 192,
+        "plan": 320,
+        "done": 0,
+        "planTime": "2026-11-20",
+        "planEnd": "2026-11-23",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "连铸1机"
+      }
+    ]
+  },
+  {
+    "id": "O261102017",
+    "lineNo": "170",
+    "material": "HD-33717",
+    "grade": "SGCC",
+    "qty": 620,
+    "route": [
+      "连铸",
+      "热轧",
+      "发运"
+    ],
+    "proc": {
+      "连铸": {
+        "plan": 0,
+        "done": 620,
+        "planTime": "2026-11-18",
+        "actualTime": "2026-11-18"
+      },
+      "热轧": {
+        "plan": 0,
+        "done": 620,
+        "planTime": "2026-11-20",
+        "actualTime": "2026-11-21"
+      },
+      "发运": {
+        "plan": 320,
+        "done": 0,
+        "planTime": "2026-11-22",
+        "planEnd": "2026-11-24",
+        "actualTime": "—"
+      }
+    },
+    "coils": [
+      {
+        "coil": "C2612017-00-00",
+        "spec": "3.0×1500",
+        "len": 2500,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 94,
+        "plan": 0,
+        "done": 94,
+        "planTime": "2026-11-18",
+        "actualTime": "2026-11-18",
+        "furnace": "F2617",
+        "unit": "连铸2机"
+      },
+      {
+        "coil": "C2612017-01-00",
+        "spec": "1.2×1120",
+        "len": 2000,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 111,
+        "plan": 0,
+        "done": 111,
+        "planTime": "2026-11-20",
+        "actualTime": "2026-11-21",
+        "furnace": "F2618",
+        "unit": "热轧1线"
+      },
+      {
+        "coil": "C2612017-01-01",
+        "spec": "0.8×1000",
+        "len": 0,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 226,
+        "plan": 0,
+        "done": 226,
+        "planTime": "2026-11-20",
+        "actualTime": "2026-11-21",
+        "furnace": "F2619",
+        "unit": "热轧2线"
+      },
+      {
+        "coil": "C2612017-02-00",
+        "spec": "0.8×1000",
+        "len": 0,
+        "state": "在制品",
+        "proc": "发运",
+        "weight": 218,
+        "plan": 320,
+        "done": 0,
+        "planTime": "2026-11-22",
+        "planEnd": "2026-11-24",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "发运班组"
+      },
+      {
+        "coil": "C2612017-02-01",
+        "spec": "2.5×1300",
+        "len": 2438,
+        "state": "在制品",
+        "proc": "发运",
+        "weight": 144,
+        "plan": 0,
+        "done": 0,
+        "planTime": "2026-11-22",
+        "planEnd": "2026-11-25",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "发运班组"
+      }
+    ]
+  },
+  {
+    "id": "O261102018",
+    "lineNo": "180",
+    "material": "HD-33718",
+    "grade": "SAPH440",
+    "qty": 760,
+    "route": [
+      "连铸",
+      "热轧",
+      "开平",
+      "酸轧",
+      "发运"
+    ],
+    "proc": {
+      "连铸": {
+        "plan": 0,
+        "done": 760,
+        "planTime": "2026-11-19",
+        "actualTime": "2026-11-19"
+      },
+      "热轧": {
+        "plan": 0,
+        "done": 760,
+        "planTime": "2026-11-21",
+        "actualTime": "2026-11-22"
+      },
+      "开平": {
+        "plan": 0,
+        "done": 760,
+        "planTime": "2026-11-22",
+        "actualTime": "2026-11-23"
+      },
+      "酸轧": {
+        "plan": 0,
+        "done": 760,
+        "planTime": "2026-11-23",
+        "actualTime": "2026-11-24"
+      },
+      "发运": {
+        "plan": 260,
+        "done": 0,
+        "planTime": "2026-11-24",
+        "planEnd": "2026-11-27",
+        "actualTime": "—"
+      }
+    },
+    "coils": [
+      {
+        "coil": "C2612018-00-00",
+        "spec": "1.2×1120",
+        "len": 2000,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 122,
+        "plan": 0,
+        "done": 122,
+        "planTime": "2026-11-19",
+        "actualTime": "2026-11-19",
+        "furnace": "F2618",
+        "unit": "连铸1机"
+      },
+      {
+        "coil": "C2612018-01-00",
+        "spec": "0.8×1000",
+        "len": 0,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 140,
+        "plan": 0,
+        "done": 140,
+        "planTime": "2026-11-21",
+        "actualTime": "2026-11-22",
+        "furnace": "F2619",
+        "unit": "热轧2线"
+      },
+      {
+        "coil": "C2612018-02-00",
+        "spec": "2.5×1300",
+        "len": 2438,
+        "state": "成品",
+        "proc": "开平",
+        "weight": 153,
+        "plan": 0,
+        "done": 153,
+        "planTime": "2026-11-22",
+        "actualTime": "2026-11-23",
+        "furnace": "F2620",
+        "unit": "开平1线"
+      },
+      {
+        "coil": "C2612018-03-00",
+        "spec": "4.0×1600",
+        "len": 2500,
+        "state": "成品",
+        "proc": "酸轧",
+        "weight": 91,
+        "plan": 0,
+        "done": 91,
+        "planTime": "2026-11-23",
+        "actualTime": "2026-11-24",
+        "furnace": "F2621",
+        "unit": "酸轧2线"
+      },
+      {
+        "coil": "C2612018-04-00",
+        "spec": "1.5×1200",
+        "len": 2000,
+        "state": "在制品",
+        "proc": "发运",
+        "weight": 259,
+        "plan": 260,
+        "done": 0,
+        "planTime": "2026-11-24",
+        "planEnd": "2026-11-27",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "发运班组"
+      },
+      {
+        "coil": "C2612018-04-01",
+        "spec": "2.2×1200",
+        "len": 0,
+        "state": "在制品",
+        "proc": "发运",
+        "weight": 153,
+        "plan": 0,
+        "done": 0,
+        "planTime": "2026-11-24",
+        "planEnd": "2026-11-27",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "发运班组"
+      }
+    ]
+  },
+  {
+    "id": "O261102019",
+    "lineNo": "190",
+    "material": "HD-33719",
+    "grade": "SPHC",
+    "qty": 880,
+    "route": [
+      "连铸",
+      "热轧",
+      "酸轧",
+      "镀锌",
+      "发运"
+    ],
+    "proc": {
+      "连铸": {
+        "plan": 0,
+        "done": 880,
+        "planTime": "2026-11-19",
+        "actualTime": "2026-11-20"
+      },
+      "热轧": {
+        "plan": 0,
+        "done": 880,
+        "planTime": "2026-11-20",
+        "actualTime": "2026-11-20"
+      },
+      "酸轧": {
+        "plan": 0,
+        "done": 880,
+        "planTime": "2026-11-22",
+        "actualTime": "2026-11-22"
+      },
+      "镀锌": {
+        "plan": 0,
+        "done": 880,
+        "planTime": "2026-11-24",
+        "actualTime": "2026-11-25"
+      },
+      "发运": {
+        "plan": 0,
+        "done": 880,
+        "planTime": "2026-11-25",
+        "actualTime": "2026-11-26"
+      }
+    },
+    "coils": [
+      {
+        "coil": "C2612019-00-00",
+        "spec": "0.8×1000",
+        "len": 0,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 214,
+        "plan": 0,
+        "done": 214,
+        "planTime": "2026-11-19",
+        "actualTime": "2026-11-20",
+        "furnace": "F2619",
+        "unit": "连铸2机"
+      },
+      {
+        "coil": "C2612019-01-00",
+        "spec": "2.5×1300",
+        "len": 2438,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 251,
+        "plan": 0,
+        "done": 251,
+        "planTime": "2026-11-20",
+        "actualTime": "2026-11-20",
+        "furnace": "F2620",
+        "unit": "热轧1线"
+      },
+      {
+        "coil": "C2612019-01-01",
+        "spec": "4.0×1600",
+        "len": 2500,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 95,
+        "plan": 0,
+        "done": 95,
+        "planTime": "2026-11-20",
+        "actualTime": "2026-11-20",
+        "furnace": "F2621",
+        "unit": "热轧2线"
+      },
+      {
+        "coil": "C2612019-02-00",
+        "spec": "4.0×1600",
+        "len": 2500,
+        "state": "成品",
+        "proc": "酸轧",
+        "weight": 150,
+        "plan": 0,
+        "done": 150,
+        "planTime": "2026-11-22",
+        "actualTime": "2026-11-22",
+        "furnace": "F2621",
+        "unit": "酸轧2线"
+      },
+      {
+        "coil": "C2612019-02-01",
+        "spec": "1.5×1200",
+        "len": 2000,
+        "state": "成品",
+        "proc": "酸轧",
+        "weight": 125,
+        "plan": 0,
+        "done": 125,
+        "planTime": "2026-11-22",
+        "actualTime": "2026-11-22",
+        "furnace": "F2622",
+        "unit": "酸轧1线"
+      },
+      {
+        "coil": "C2612019-03-00",
+        "spec": "1.5×1200",
+        "len": 2000,
+        "state": "成品",
+        "proc": "镀锌",
+        "weight": 193,
+        "plan": 0,
+        "done": 193,
+        "planTime": "2026-11-24",
+        "actualTime": "2026-11-25",
+        "furnace": "F2622",
+        "unit": "镀锌1线"
+      },
+      {
+        "coil": "C2612019-04-00",
+        "spec": "2.2×1200",
+        "len": 0,
+        "state": "成品",
+        "proc": "发运",
+        "weight": 189,
+        "plan": 0,
+        "done": 189,
+        "planTime": "2026-11-25",
+        "actualTime": "2026-11-26",
+        "furnace": "F2623",
+        "unit": "发运班组"
+      }
+    ]
+  },
+  {
+    "id": "O261102020",
+    "lineNo": "200",
+    "material": "HD-33720",
+    "grade": "DC06",
+    "qty": 1020,
+    "route": [
+      "连铸",
+      "热轧",
+      "冷轧",
+      "酸轧",
+      "镀锌",
+      "连退",
+      "发运"
+    ],
+    "proc": {
+      "连铸": {
+        "plan": 120,
+        "done": 0,
+        "planTime": "2026-11-18",
+        "planEnd": "2026-11-21",
+        "actualTime": "—"
+      },
+      "热轧": null,
+      "冷轧": null,
+      "酸轧": null,
+      "镀锌": null,
+      "连退": null,
+      "发运": null
+    },
+    "coils": [
+      {
+        "coil": "C2612020-00-00",
+        "spec": "2.5×1300",
+        "len": 2438,
+        "state": "在制品",
+        "proc": "连铸",
+        "weight": 143,
+        "plan": 120,
+        "done": 0,
+        "planTime": "2026-11-18",
+        "planEnd": "2026-11-20",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "连铸1机"
+      }
+    ]
+  },
+  {
+    "id": "O261102021",
+    "lineNo": "210",
+    "material": "HD-33721",
+    "grade": "ST12",
+    "qty": 1200,
+    "route": [
+      "连铸",
+      "热轧",
+      "冷轧",
+      "酸轧",
+      "连退",
+      "发运"
+    ],
+    "proc": {
+      "连铸": {
+        "plan": 0,
+        "done": 1200,
+        "planTime": "2026-11-20",
+        "actualTime": "2026-11-20"
+      },
+      "热轧": {
+        "plan": 0,
+        "done": 1200,
+        "planTime": "2026-11-21",
+        "actualTime": "2026-11-22"
+      },
+      "冷轧": {
+        "plan": 120,
+        "done": 0,
+        "planTime": "2026-11-23",
+        "planEnd": "2026-11-25",
+        "actualTime": "—"
+      },
+      "酸轧": null,
+      "连退": null,
+      "发运": null
+    },
+    "coils": [
+      {
+        "coil": "C2612021-00-00",
+        "spec": "4.0×1600",
+        "len": 2500,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 174,
+        "plan": 0,
+        "done": 174,
+        "planTime": "2026-11-20",
+        "actualTime": "2026-11-20",
+        "furnace": "F2621",
+        "unit": "连铸2机"
+      },
+      {
+        "coil": "C2612021-00-01",
+        "spec": "1.5×1200",
+        "len": 2000,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 249,
+        "plan": 0,
+        "done": 249,
+        "planTime": "2026-11-20",
+        "actualTime": "2026-11-20",
+        "furnace": "F2622",
+        "unit": "连铸1机"
+      },
+      {
+        "coil": "C2612021-01-00",
+        "spec": "1.5×1200",
+        "len": 2000,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 152,
+        "plan": 0,
+        "done": 152,
+        "planTime": "2026-11-21",
+        "actualTime": "2026-11-22",
+        "furnace": "F2622",
+        "unit": "热轧1线"
+      },
+      {
+        "coil": "C2612021-02-00",
+        "spec": "2.2×1200",
+        "len": 0,
+        "state": "在制品",
+        "proc": "冷轧",
+        "weight": 232,
+        "plan": 120,
+        "done": 0,
+        "planTime": "2026-11-23",
+        "planEnd": "2026-11-26",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "冷轧2线"
+      }
+    ]
+  },
+  {
+    "id": "O261102022",
+    "lineNo": "220",
+    "material": "HD-33722",
+    "grade": "DX53D",
+    "qty": 1350,
+    "route": [
+      "连铸",
+      "热轧",
+      "开平",
+      "热处理",
+      "发运"
+    ],
+    "proc": {
+      "连铸": {
+        "plan": 0,
+        "done": 1350,
+        "planTime": "2026-11-20",
+        "actualTime": "2026-11-21"
+      },
+      "热轧": {
+        "plan": 0,
+        "done": 1350,
+        "planTime": "2026-11-21",
+        "actualTime": "2026-11-21"
+      },
+      "开平": {
+        "plan": 0,
+        "done": 1350,
+        "planTime": "2026-11-22",
+        "actualTime": "2026-11-22"
+      },
+      "热处理": {
+        "plan": 0,
+        "done": 1350,
+        "planTime": "2026-11-24",
+        "actualTime": "2026-11-24"
+      },
+      "发运": {
+        "plan": 320,
+        "done": 0,
+        "planTime": "2026-11-25",
+        "planEnd": "2026-11-28",
+        "actualTime": "—"
+      }
+    },
+    "coils": [
+      {
+        "coil": "C2612022-00-00",
+        "spec": "1.5×1200",
+        "len": 2000,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 229,
+        "plan": 0,
+        "done": 229,
+        "planTime": "2026-11-20",
+        "actualTime": "2026-11-21",
+        "furnace": "F2622",
+        "unit": "连铸1机"
+      },
+      {
+        "coil": "C2612022-00-01",
+        "spec": "2.2×1200",
+        "len": 0,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 258,
+        "plan": 0,
+        "done": 258,
+        "planTime": "2026-11-20",
+        "actualTime": "2026-11-21",
+        "furnace": "F2623",
+        "unit": "连铸2机"
+      },
+      {
+        "coil": "C2612022-01-00",
+        "spec": "2.2×1200",
+        "len": 0,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 158,
+        "plan": 0,
+        "done": 158,
+        "planTime": "2026-11-21",
+        "actualTime": "2026-11-21",
+        "furnace": "F2623",
+        "unit": "热轧2线"
+      },
+      {
+        "coil": "C2612022-02-00",
+        "spec": "2.0×1250",
+        "len": 2438,
+        "state": "成品",
+        "proc": "开平",
+        "weight": 194,
+        "plan": 0,
+        "done": 194,
+        "planTime": "2026-11-22",
+        "actualTime": "2026-11-22",
+        "furnace": "F2624",
+        "unit": "开平1线"
+      },
+      {
+        "coil": "C2612022-02-01",
+        "spec": "3.0×1500",
+        "len": 2500,
+        "state": "成品",
+        "proc": "开平",
+        "weight": 190,
+        "plan": 0,
+        "done": 190,
+        "planTime": "2026-11-22",
+        "actualTime": "2026-11-22",
+        "furnace": "F2625",
+        "unit": "开平2线"
+      },
+      {
+        "coil": "C2612022-03-00",
+        "spec": "3.0×1500",
+        "len": 2500,
+        "state": "成品",
+        "proc": "热处理",
+        "weight": 122,
+        "plan": 0,
+        "done": 122,
+        "planTime": "2026-11-24",
+        "actualTime": "2026-11-24",
+        "furnace": "F2625",
+        "unit": "罩退2线"
+      },
+      {
+        "coil": "C2612022-03-01",
+        "spec": "1.2×1120",
+        "len": 2000,
+        "state": "成品",
+        "proc": "热处理",
+        "weight": 132,
+        "plan": 0,
+        "done": 132,
+        "planTime": "2026-11-24",
+        "actualTime": "2026-11-24",
+        "furnace": "F2626",
+        "unit": "罩退1线"
+      },
+      {
+        "coil": "C2612022-04-00",
+        "spec": "1.2×1120",
+        "len": 2000,
+        "state": "在制品",
+        "proc": "发运",
+        "weight": 248,
+        "plan": 320,
+        "done": 0,
+        "planTime": "2026-11-25",
+        "planEnd": "2026-11-27",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "发运班组"
+      }
+    ]
+  },
+  {
+    "id": "O261102023",
+    "lineNo": "230",
+    "material": "HD-33723",
+    "grade": "SS400",
+    "qty": 1500,
+    "route": [
+      "连铸",
+      "热轧",
+      "发运"
+    ],
+    "proc": {
+      "连铸": {
+        "plan": 0,
+        "done": 1500,
+        "planTime": "2026-11-16",
+        "actualTime": "2026-11-16"
+      },
+      "热轧": {
+        "plan": 0,
+        "done": 1500,
+        "planTime": "2026-11-18",
+        "actualTime": "2026-11-19"
+      },
+      "发运": {
+        "plan": 0,
+        "done": 1500,
+        "planTime": "2026-11-20",
+        "actualTime": "2026-11-20"
+      }
+    },
+    "coils": [
+      {
+        "coil": "C2612023-00-00",
+        "spec": "2.2×1200",
+        "len": 0,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 196,
+        "plan": 0,
+        "done": 196,
+        "planTime": "2026-11-16",
+        "actualTime": "2026-11-16",
+        "furnace": "F2623",
+        "unit": "连铸2机"
+      },
+      {
+        "coil": "C2612023-01-00",
+        "spec": "2.0×1250",
+        "len": 2438,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 92,
+        "plan": 0,
+        "done": 92,
+        "planTime": "2026-11-18",
+        "actualTime": "2026-11-19",
+        "furnace": "F2624",
+        "unit": "热轧1线"
+      },
+      {
+        "coil": "C2612023-02-00",
+        "spec": "3.0×1500",
+        "len": 2500,
+        "state": "成品",
+        "proc": "发运",
+        "weight": 224,
+        "plan": 0,
+        "done": 224,
+        "planTime": "2026-11-20",
+        "actualTime": "2026-11-20",
+        "furnace": "F2625",
+        "unit": "发运班组"
+      },
+      {
+        "coil": "C2612023-02-01",
+        "spec": "1.2×1120",
+        "len": 2000,
+        "state": "成品",
+        "proc": "发运",
+        "weight": 186,
+        "plan": 0,
+        "done": 186,
+        "planTime": "2026-11-20",
+        "actualTime": "2026-11-20",
+        "furnace": "F2626",
+        "unit": "发运班组"
+      }
+    ]
+  },
+  {
+    "id": "O261102024",
+    "lineNo": "240",
+    "material": "HD-33724",
+    "grade": "Q235B",
+    "qty": 480,
+    "route": [
+      "连铸",
+      "热轧",
+      "开平",
+      "酸轧",
+      "发运"
+    ],
+    "proc": {
+      "连铸": {
+        "plan": 180,
+        "done": 0,
+        "planTime": "2026-11-19",
+        "planEnd": "2026-11-21",
+        "actualTime": "—"
+      },
+      "热轧": null,
+      "开平": null,
+      "酸轧": null,
+      "发运": null
+    },
+    "coils": [
+      {
+        "coil": "C2612024-00-00",
+        "spec": "2.0×1250",
+        "len": 2438,
+        "state": "在制品",
+        "proc": "连铸",
+        "weight": 189,
+        "plan": 180,
+        "done": 0,
+        "planTime": "2026-11-19",
+        "planEnd": "2026-11-22",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "连铸1机"
+      }
+    ]
+  },
+  {
+    "id": "O261102025",
+    "lineNo": "250",
+    "material": "HD-33725",
+    "grade": "Q355B",
+    "qty": 620,
+    "route": [
+      "连铸",
+      "热轧",
+      "酸轧",
+      "镀锌",
+      "发运"
+    ],
+    "subs": [
+      {
+        "proc": "热轧",
+        "date": "2026-11-18",
+        "state": "已充当",
+        "qty": 120
+      }
+    ],
+    "proc": {
+      "连铸": {
+        "plan": 0,
+        "done": 620,
+        "planTime": "2026-11-15",
+        "actualTime": "2026-11-16"
+      },
+      "热轧": {
+        "plan": 0,
+        "done": 620,
+        "planTime": "2026-11-17",
+        "actualTime": "2026-11-18"
+      },
+      "酸轧": {
+        "plan": 320,
+        "done": 0,
+        "planTime": "2026-11-18",
+        "planEnd": "2026-11-21",
+        "actualTime": "—"
+      },
+      "镀锌": null,
+      "发运": null
+    },
+    "coils": [
+      {
+        "coil": "C2612025-00-00",
+        "spec": "3.0×1500",
+        "len": 2500,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 209,
+        "plan": 0,
+        "done": 209,
+        "planTime": "2026-11-15",
+        "actualTime": "2026-11-16",
+        "furnace": "F2625",
+        "unit": "连铸2机"
+      },
+      {
+        "coil": "C2612025-00-01",
+        "spec": "1.2×1120",
+        "len": 2000,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 115,
+        "plan": 0,
+        "done": 115,
+        "planTime": "2026-11-15",
+        "actualTime": "2026-11-16",
+        "furnace": "F2626",
+        "unit": "连铸1机"
+      },
+      {
+        "coil": "C2612025-01-00",
+        "spec": "1.2×1120",
+        "len": 2000,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 238,
+        "plan": 0,
+        "done": 238,
+        "planTime": "2026-11-17",
+        "actualTime": "2026-11-18",
+        "furnace": "F2626",
+        "unit": "热轧1线"
+      },
+      {
+        "coil": "C2612025-01-01",
+        "spec": "0.8×1000",
+        "len": 0,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 163,
+        "plan": 0,
+        "done": 163,
+        "planTime": "2026-11-17",
+        "actualTime": "2026-11-18",
+        "furnace": "F2627",
+        "unit": "热轧2线"
+      },
+      {
+        "coil": "C2612025-S1",
+        "spec": "5.0×1600",
+        "len": 2500,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 120,
+        "plan": 0,
+        "done": 0,
+        "sub": 120,
+        "subDate": "2026-11-18",
+        "planTime": "—",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "热轧1线"
+      },
+      {
+        "coil": "C2612025-02-00",
+        "spec": "0.8×1000",
+        "len": 0,
+        "state": "在制品",
+        "proc": "酸轧",
+        "weight": 246,
+        "plan": 320,
+        "done": 0,
+        "planTime": "2026-11-18",
+        "planEnd": "2026-11-21",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "酸轧2线"
+      }
+    ]
+  },
+  {
+    "id": "O261102026",
+    "lineNo": "260",
+    "material": "HD-33726",
+    "grade": "SPCC",
+    "qty": 760,
+    "route": [
+      "连铸",
+      "热轧",
+      "冷轧",
+      "酸轧",
+      "镀锌",
+      "连退",
+      "发运"
+    ],
+    "proc": {
+      "连铸": {
+        "plan": 0,
+        "done": 760,
+        "planTime": "2026-11-19",
+        "actualTime": "2026-11-19"
+      },
+      "热轧": {
+        "plan": 0,
+        "done": 760,
+        "planTime": "2026-11-20",
+        "actualTime": "2026-11-21"
+      },
+      "冷轧": {
+        "plan": 0,
+        "done": 760,
+        "planTime": "2026-11-21",
+        "actualTime": "2026-11-22"
+      },
+      "酸轧": {
+        "plan": 0,
+        "done": 760,
+        "planTime": "2026-11-22",
+        "actualTime": "2026-11-22"
+      },
+      "镀锌": {
+        "plan": 260,
+        "done": 0,
+        "planTime": "2026-11-24",
+        "planEnd": "2026-11-27",
+        "actualTime": "—"
+      },
+      "连退": null,
+      "发运": null
+    },
+    "coils": [
+      {
+        "coil": "C2612026-00-00",
+        "spec": "1.2×1120",
+        "len": 2000,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 169,
+        "plan": 0,
+        "done": 169,
+        "planTime": "2026-11-19",
+        "actualTime": "2026-11-19",
+        "furnace": "F2626",
+        "unit": "连铸1机"
+      },
+      {
+        "coil": "C2612026-00-01",
+        "spec": "0.8×1000",
+        "len": 0,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 178,
+        "plan": 0,
+        "done": 178,
+        "planTime": "2026-11-19",
+        "actualTime": "2026-11-19",
+        "furnace": "F2627",
+        "unit": "连铸2机"
+      },
+      {
+        "coil": "C2612026-01-00",
+        "spec": "0.8×1000",
+        "len": 0,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 120,
+        "plan": 0,
+        "done": 120,
+        "planTime": "2026-11-20",
+        "actualTime": "2026-11-21",
+        "furnace": "F2627",
+        "unit": "热轧2线"
+      },
+      {
+        "coil": "C2612026-02-00",
+        "spec": "2.5×1300",
+        "len": 2438,
+        "state": "成品",
+        "proc": "冷轧",
+        "weight": 117,
+        "plan": 0,
+        "done": 117,
+        "planTime": "2026-11-21",
+        "actualTime": "2026-11-22",
+        "furnace": "F2628",
+        "unit": "冷轧1线"
+      },
+      {
+        "coil": "C2612026-03-00",
+        "spec": "4.0×1600",
+        "len": 2500,
+        "state": "成品",
+        "proc": "酸轧",
+        "weight": 257,
+        "plan": 0,
+        "done": 257,
+        "planTime": "2026-11-22",
+        "actualTime": "2026-11-22",
+        "furnace": "F2629",
+        "unit": "酸轧2线"
+      },
+      {
+        "coil": "C2612026-03-01",
+        "spec": "1.5×1200",
+        "len": 2000,
+        "state": "成品",
+        "proc": "酸轧",
+        "weight": 220,
+        "plan": 0,
+        "done": 220,
+        "planTime": "2026-11-22",
+        "actualTime": "2026-11-22",
+        "furnace": "F2630",
+        "unit": "酸轧1线"
+      },
+      {
+        "coil": "C2612026-04-00",
+        "spec": "1.5×1200",
+        "len": 2000,
+        "state": "在制品",
+        "proc": "镀锌",
+        "weight": 186,
+        "plan": 260,
+        "done": 0,
+        "planTime": "2026-11-24",
+        "planEnd": "2026-11-27",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "镀锌1线"
+      }
+    ]
+  },
+  {
+    "id": "O261102027",
+    "lineNo": "270",
+    "material": "HD-33727",
+    "grade": "DX51D",
+    "qty": 880,
+    "route": [
+      "连铸",
+      "热轧",
+      "冷轧",
+      "酸轧",
+      "连退",
+      "发运"
+    ],
+    "proc": {
+      "连铸": {
+        "plan": 0,
+        "done": 880,
+        "planTime": "2026-11-19",
+        "actualTime": "2026-11-20"
+      },
+      "热轧": {
+        "plan": 0,
+        "done": 880,
+        "planTime": "2026-11-21",
+        "actualTime": "2026-11-22"
+      },
+      "冷轧": {
+        "plan": 0,
+        "done": 880,
+        "planTime": "2026-11-23",
+        "actualTime": "2026-11-23"
+      },
+      "酸轧": {
+        "plan": 0,
+        "done": 880,
+        "planTime": "2026-11-25",
+        "actualTime": "2026-11-25"
+      },
+      "连退": {
+        "plan": 0,
+        "done": 880,
+        "planTime": "2026-11-27",
+        "actualTime": "2026-11-27"
+      },
+      "发运": {
+        "plan": 0,
+        "done": 880,
+        "planTime": "2026-11-29",
+        "actualTime": "2026-11-30"
+      }
+    },
+    "coils": [
+      {
+        "coil": "C2612027-00-00",
+        "spec": "0.8×1000",
+        "len": 0,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 256,
+        "plan": 0,
+        "done": 256,
+        "planTime": "2026-11-19",
+        "actualTime": "2026-11-20",
+        "furnace": "F2627",
+        "unit": "连铸2机"
+      },
+      {
+        "coil": "C2612027-01-00",
+        "spec": "2.5×1300",
+        "len": 2438,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 188,
+        "plan": 0,
+        "done": 188,
+        "planTime": "2026-11-21",
+        "actualTime": "2026-11-22",
+        "furnace": "F2628",
+        "unit": "热轧1线"
+      },
+      {
+        "coil": "C2612027-01-01",
+        "spec": "4.0×1600",
+        "len": 2500,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 211,
+        "plan": 0,
+        "done": 211,
+        "planTime": "2026-11-21",
+        "actualTime": "2026-11-22",
+        "furnace": "F2629",
+        "unit": "热轧2线"
+      },
+      {
+        "coil": "C2612027-02-00",
+        "spec": "4.0×1600",
+        "len": 2500,
+        "state": "成品",
+        "proc": "冷轧",
+        "weight": 246,
+        "plan": 0,
+        "done": 246,
+        "planTime": "2026-11-23",
+        "actualTime": "2026-11-23",
+        "furnace": "F2629",
+        "unit": "冷轧2线"
+      },
+      {
+        "coil": "C2612027-02-01",
+        "spec": "1.5×1200",
+        "len": 2000,
+        "state": "成品",
+        "proc": "冷轧",
+        "weight": 195,
+        "plan": 0,
+        "done": 195,
+        "planTime": "2026-11-23",
+        "actualTime": "2026-11-23",
+        "furnace": "F2630",
+        "unit": "冷轧1线"
+      },
+      {
+        "coil": "C2612027-03-00",
+        "spec": "1.5×1200",
+        "len": 2000,
+        "state": "成品",
+        "proc": "酸轧",
+        "weight": 257,
+        "plan": 0,
+        "done": 257,
+        "planTime": "2026-11-25",
+        "actualTime": "2026-11-25",
+        "furnace": "F2630",
+        "unit": "酸轧1线"
+      },
+      {
+        "coil": "C2612027-03-01",
+        "spec": "2.2×1200",
+        "len": 0,
+        "state": "成品",
+        "proc": "酸轧",
+        "weight": 196,
+        "plan": 0,
+        "done": 196,
+        "planTime": "2026-11-25",
+        "actualTime": "2026-11-25",
+        "furnace": "F2631",
+        "unit": "酸轧2线"
+      },
+      {
+        "coil": "C2612027-04-00",
+        "spec": "2.2×1200",
+        "len": 0,
+        "state": "成品",
+        "proc": "连退",
+        "weight": 234,
+        "plan": 0,
+        "done": 234,
+        "planTime": "2026-11-27",
+        "actualTime": "2026-11-27",
+        "furnace": "F2631",
+        "unit": "连退2线"
+      },
+      {
+        "coil": "C2612027-05-00",
+        "spec": "2.0×1250",
+        "len": 2438,
+        "state": "成品",
+        "proc": "发运",
+        "weight": 119,
+        "plan": 0,
+        "done": 119,
+        "planTime": "2026-11-29",
+        "actualTime": "2026-11-30",
+        "furnace": "F2632",
+        "unit": "发运班组"
+      }
+    ]
+  },
+  {
+    "id": "O261102028",
+    "lineNo": "280",
+    "material": "HD-33728",
+    "grade": "DC01",
+    "qty": 1020,
+    "route": [
+      "连铸",
+      "热轧",
+      "开平",
+      "热处理",
+      "发运"
+    ],
+    "proc": {
+      "连铸": {
+        "plan": 120,
+        "done": 0,
+        "planTime": "2026-11-20",
+        "planEnd": "2026-11-22",
+        "actualTime": "—"
+      },
+      "热轧": null,
+      "开平": null,
+      "热处理": null,
+      "发运": null
+    },
+    "coils": [
+      {
+        "coil": "C2612028-00-00",
+        "spec": "2.5×1300",
+        "len": 2438,
+        "state": "在制品",
+        "proc": "连铸",
+        "weight": 109,
+        "plan": 120,
+        "done": 0,
+        "planTime": "2026-11-20",
+        "planEnd": "2026-11-23",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "连铸1机"
+      }
+    ]
+  },
+  {
+    "id": "O261102029",
+    "lineNo": "290",
+    "material": "HD-33729",
+    "grade": "SGCC",
+    "qty": 1200,
+    "route": [
+      "连铸",
+      "热轧",
+      "发运"
+    ],
+    "proc": {
+      "连铸": {
+        "plan": 0,
+        "done": 1200,
+        "planTime": "2026-11-20",
+        "actualTime": "2026-11-21"
+      },
+      "热轧": {
+        "plan": 0,
+        "done": 1200,
+        "planTime": "2026-11-21",
+        "actualTime": "2026-11-22"
+      },
+      "发运": {
+        "plan": 320,
+        "done": 0,
+        "planTime": "2026-11-22",
+        "planEnd": "2026-11-25",
+        "actualTime": "—"
+      }
+    },
+    "coils": [
+      {
+        "coil": "C2612029-00-00",
+        "spec": "4.0×1600",
+        "len": 2500,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 193,
+        "plan": 0,
+        "done": 193,
+        "planTime": "2026-11-20",
+        "actualTime": "2026-11-21",
+        "furnace": "F2629",
+        "unit": "连铸2机"
+      },
+      {
+        "coil": "C2612029-00-01",
+        "spec": "1.5×1200",
+        "len": 2000,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 231,
+        "plan": 0,
+        "done": 231,
+        "planTime": "2026-11-20",
+        "actualTime": "2026-11-21",
+        "furnace": "F2630",
+        "unit": "连铸1机"
+      },
+      {
+        "coil": "C2612029-01-00",
+        "spec": "1.5×1200",
+        "len": 2000,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 244,
+        "plan": 0,
+        "done": 244,
+        "planTime": "2026-11-21",
+        "actualTime": "2026-11-22",
+        "furnace": "F2630",
+        "unit": "热轧1线"
+      },
+      {
+        "coil": "C2612029-01-01",
+        "spec": "2.2×1200",
+        "len": 0,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 250,
+        "plan": 0,
+        "done": 250,
+        "planTime": "2026-11-21",
+        "actualTime": "2026-11-22",
+        "furnace": "F2631",
+        "unit": "热轧2线"
+      },
+      {
+        "coil": "C2612029-02-00",
+        "spec": "2.2×1200",
+        "len": 0,
+        "state": "在制品",
+        "proc": "发运",
+        "weight": 184,
+        "plan": 320,
+        "done": 0,
+        "planTime": "2026-11-22",
+        "planEnd": "2026-11-24",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "发运班组"
+      },
+      {
+        "coil": "C2612029-02-01",
+        "spec": "2.0×1250",
+        "len": 2438,
+        "state": "在制品",
+        "proc": "发运",
+        "weight": 198,
+        "plan": 0,
+        "done": 0,
+        "planTime": "2026-11-22",
+        "planEnd": "2026-11-24",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "发运班组"
+      }
+    ]
+  },
+  {
+    "id": "O261102030",
+    "lineNo": "300",
+    "material": "HD-33730",
+    "grade": "SAPH440",
+    "qty": 1350,
+    "route": [
+      "连铸",
+      "热轧",
+      "开平",
+      "酸轧",
+      "发运"
+    ],
+    "subs": [
+      {
+        "proc": "热轧",
+        "date": "2026-11-18",
+        "state": "已充当",
+        "qty": 260
+      },
+      {
+        "proc": "开平",
+        "date": "2026-11-19",
+        "state": "已充当",
+        "qty": 120
+      },
+      {
+        "proc": "酸轧",
+        "date": "2026-11-20",
+        "state": "已充当",
+        "qty": 260
+      }
+    ],
+    "proc": {
+      "连铸": {
+        "plan": 0,
+        "done": 1350,
+        "planTime": "2026-11-16",
+        "actualTime": "2026-11-16"
+      },
+      "热轧": {
+        "plan": 0,
+        "done": 1350,
+        "planTime": "2026-11-17",
+        "actualTime": "2026-11-17"
+      },
+      "开平": {
+        "plan": 0,
+        "done": 1350,
+        "planTime": "2026-11-18",
+        "actualTime": "2026-11-19"
+      },
+      "酸轧": {
+        "plan": 0,
+        "done": 1350,
+        "planTime": "2026-11-19",
+        "actualTime": "2026-11-20"
+      },
+      "发运": {
+        "plan": 180,
+        "done": 0,
+        "planTime": "2026-11-20",
+        "planEnd": "2026-11-23",
+        "actualTime": "—"
+      }
+    },
+    "coils": [
+      {
+        "coil": "C2612030-00-00",
+        "spec": "1.5×1200",
+        "len": 2000,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 140,
+        "plan": 0,
+        "done": 140,
+        "planTime": "2026-11-16",
+        "actualTime": "2026-11-16",
+        "furnace": "F2630",
+        "unit": "连铸1机"
+      },
+      {
+        "coil": "C2612030-01-00",
+        "spec": "2.2×1200",
+        "len": 0,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 96,
+        "plan": 0,
+        "done": 96,
+        "planTime": "2026-11-17",
+        "actualTime": "2026-11-17",
+        "furnace": "F2631",
+        "unit": "热轧2线"
+      },
+      {
+        "coil": "C2612030-01-01",
+        "spec": "2.0×1250",
+        "len": 2438,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 211,
+        "plan": 0,
+        "done": 211,
+        "planTime": "2026-11-17",
+        "actualTime": "2026-11-17",
+        "furnace": "F2632",
+        "unit": "热轧1线"
+      },
+      {
+        "coil": "C2612030-S1",
+        "spec": "5.0×1600",
+        "len": 2438,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 260,
+        "plan": 0,
+        "done": 0,
+        "sub": 260,
+        "subDate": "2026-11-18",
+        "planTime": "—",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "热轧1线"
+      },
+      {
+        "coil": "C2612030-02-00",
+        "spec": "2.0×1250",
+        "len": 2438,
+        "state": "成品",
+        "proc": "开平",
+        "weight": 240,
+        "plan": 0,
+        "done": 240,
+        "planTime": "2026-11-18",
+        "actualTime": "2026-11-19",
+        "furnace": "F2632",
+        "unit": "开平1线"
+      },
+      {
+        "coil": "C2612030-02-01",
+        "spec": "3.0×1500",
+        "len": 2500,
+        "state": "成品",
+        "proc": "开平",
+        "weight": 241,
+        "plan": 0,
+        "done": 241,
+        "planTime": "2026-11-18",
+        "actualTime": "2026-11-19",
+        "furnace": "F2633",
+        "unit": "开平2线"
+      },
+      {
+        "coil": "C2612030-S2",
+        "spec": "5.0×1600",
+        "len": 2438,
+        "state": "成品",
+        "proc": "开平",
+        "weight": 120,
+        "plan": 0,
+        "done": 0,
+        "sub": 120,
+        "subDate": "2026-11-19",
+        "planTime": "—",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "开平1线"
+      },
+      {
+        "coil": "C2612030-03-00",
+        "spec": "3.0×1500",
+        "len": 2500,
+        "state": "成品",
+        "proc": "酸轧",
+        "weight": 93,
+        "plan": 0,
+        "done": 93,
+        "planTime": "2026-11-19",
+        "actualTime": "2026-11-20",
+        "furnace": "F2633",
+        "unit": "酸轧2线"
+      },
+      {
+        "coil": "C2612030-S3",
+        "spec": "5.0×1600",
+        "len": 2438,
+        "state": "成品",
+        "proc": "酸轧",
+        "weight": 260,
+        "plan": 0,
+        "done": 0,
+        "sub": 260,
+        "subDate": "2026-11-20",
+        "planTime": "—",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "酸轧1线"
+      },
+      {
+        "coil": "C2612030-04-00",
+        "spec": "1.2×1120",
+        "len": 2000,
+        "state": "在制品",
+        "proc": "发运",
+        "weight": 192,
+        "plan": 180,
+        "done": 0,
+        "planTime": "2026-11-20",
+        "planEnd": "2026-11-22",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "发运班组"
+      }
+    ]
+  },
+  {
+    "id": "O261102031",
+    "lineNo": "310",
+    "material": "HD-33731",
+    "grade": "SPHC",
+    "qty": 1500,
+    "route": [
+      "连铸",
+      "热轧",
+      "酸轧",
+      "镀锌",
+      "发运"
+    ],
+    "proc": {
+      "连铸": {
+        "plan": 0,
+        "done": 1500,
+        "planTime": "2026-11-20",
+        "actualTime": "2026-11-20"
+      },
+      "热轧": {
+        "plan": 0,
+        "done": 1500,
+        "planTime": "2026-11-22",
+        "actualTime": "2026-11-22"
+      },
+      "酸轧": {
+        "plan": 0,
+        "done": 1500,
+        "planTime": "2026-11-24",
+        "actualTime": "2026-11-24"
+      },
+      "镀锌": {
+        "plan": 0,
+        "done": 1500,
+        "planTime": "2026-11-25",
+        "actualTime": "2026-11-26"
+      },
+      "发运": {
+        "plan": 0,
+        "done": 1500,
+        "planTime": "2026-11-26",
+        "actualTime": "2026-11-27"
+      }
+    },
+    "coils": [
+      {
+        "coil": "C2612031-00-00",
+        "spec": "2.2×1200",
+        "len": 0,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 251,
+        "plan": 0,
+        "done": 251,
+        "planTime": "2026-11-20",
+        "actualTime": "2026-11-20",
+        "furnace": "F2631",
+        "unit": "连铸2机"
+      },
+      {
+        "coil": "C2612031-00-01",
+        "spec": "2.0×1250",
+        "len": 2438,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 253,
+        "plan": 0,
+        "done": 253,
+        "planTime": "2026-11-20",
+        "actualTime": "2026-11-20",
+        "furnace": "F2632",
+        "unit": "连铸1机"
+      },
+      {
+        "coil": "C2612031-01-00",
+        "spec": "2.0×1250",
+        "len": 2438,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 116,
+        "plan": 0,
+        "done": 116,
+        "planTime": "2026-11-22",
+        "actualTime": "2026-11-22",
+        "furnace": "F2632",
+        "unit": "热轧1线"
+      },
+      {
+        "coil": "C2612031-01-01",
+        "spec": "3.0×1500",
+        "len": 2500,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 204,
+        "plan": 0,
+        "done": 204,
+        "planTime": "2026-11-22",
+        "actualTime": "2026-11-22",
+        "furnace": "F2633",
+        "unit": "热轧2线"
+      },
+      {
+        "coil": "C2612031-02-00",
+        "spec": "3.0×1500",
+        "len": 2500,
+        "state": "成品",
+        "proc": "酸轧",
+        "weight": 230,
+        "plan": 0,
+        "done": 230,
+        "planTime": "2026-11-24",
+        "actualTime": "2026-11-24",
+        "furnace": "F2633",
+        "unit": "酸轧2线"
+      },
+      {
+        "coil": "C2612031-03-00",
+        "spec": "1.2×1120",
+        "len": 2000,
+        "state": "成品",
+        "proc": "镀锌",
+        "weight": 225,
+        "plan": 0,
+        "done": 225,
+        "planTime": "2026-11-25",
+        "actualTime": "2026-11-26",
+        "furnace": "F2634",
+        "unit": "镀锌1线"
+      },
+      {
+        "coil": "C2612031-03-01",
+        "spec": "0.8×1000",
+        "len": 0,
+        "state": "成品",
+        "proc": "镀锌",
+        "weight": 90,
+        "plan": 0,
+        "done": 90,
+        "planTime": "2026-11-25",
+        "actualTime": "2026-11-26",
+        "furnace": "F2635",
+        "unit": "镀锌2线"
+      },
+      {
+        "coil": "C2612031-04-00",
+        "spec": "0.8×1000",
+        "len": 0,
+        "state": "成品",
+        "proc": "发运",
+        "weight": 138,
+        "plan": 0,
+        "done": 138,
+        "planTime": "2026-11-26",
+        "actualTime": "2026-11-27",
+        "furnace": "F2635",
+        "unit": "发运班组"
+      },
+      {
+        "coil": "C2612031-04-01",
+        "spec": "2.5×1300",
+        "len": 2438,
+        "state": "成品",
+        "proc": "发运",
+        "weight": 132,
+        "plan": 0,
+        "done": 132,
+        "planTime": "2026-11-26",
+        "actualTime": "2026-11-27",
+        "furnace": "F2636",
+        "unit": "发运班组"
+      }
+    ]
+  },
+  {
+    "id": "O261102032",
+    "lineNo": "320",
+    "material": "HD-33732",
+    "grade": "DC06",
+    "qty": 480,
+    "route": [
+      "连铸",
+      "热轧",
+      "冷轧",
+      "酸轧",
+      "镀锌",
+      "连退",
+      "发运"
+    ],
+    "proc": {
+      "连铸": {
+        "plan": 260,
+        "done": 0,
+        "planTime": "2026-11-17",
+        "planEnd": "2026-11-19",
+        "actualTime": "—"
+      },
+      "热轧": null,
+      "冷轧": null,
+      "酸轧": null,
+      "镀锌": null,
+      "连退": null,
+      "发运": null
+    },
+    "coils": [
+      {
+        "coil": "C2612032-00-00",
+        "spec": "2.0×1250",
+        "len": 2438,
+        "state": "在制品",
+        "proc": "连铸",
+        "weight": 113,
+        "plan": 260,
+        "done": 0,
+        "planTime": "2026-11-17",
+        "planEnd": "2026-11-20",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "连铸1机"
+      }
+    ]
+  },
+  {
+    "id": "O261102033",
+    "lineNo": "330",
+    "material": "HD-33733",
+    "grade": "ST12",
+    "qty": 620,
+    "route": [
+      "连铸",
+      "热轧",
+      "冷轧",
+      "酸轧",
+      "连退",
+      "发运"
+    ],
+    "proc": {
+      "连铸": {
+        "plan": 0,
+        "done": 620,
+        "planTime": "2026-11-17",
+        "actualTime": "2026-11-17"
+      },
+      "热轧": {
+        "plan": 0,
+        "done": 620,
+        "planTime": "2026-11-18",
+        "actualTime": "2026-11-19"
+      },
+      "冷轧": {
+        "plan": 120,
+        "done": 0,
+        "planTime": "2026-11-20",
+        "planEnd": "2026-11-22",
+        "actualTime": "—"
+      },
+      "酸轧": null,
+      "连退": null,
+      "发运": null
+    },
+    "coils": [
+      {
+        "coil": "C2612033-00-00",
+        "spec": "3.0×1500",
+        "len": 2500,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 223,
+        "plan": 0,
+        "done": 223,
+        "planTime": "2026-11-17",
+        "actualTime": "2026-11-17",
+        "furnace": "F2633",
+        "unit": "连铸2机"
+      },
+      {
+        "coil": "C2612033-01-00",
+        "spec": "1.2×1120",
+        "len": 2000,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 217,
+        "plan": 0,
+        "done": 217,
+        "planTime": "2026-11-18",
+        "actualTime": "2026-11-19",
+        "furnace": "F2634",
+        "unit": "热轧1线"
+      },
+      {
+        "coil": "C2612033-01-01",
+        "spec": "0.8×1000",
+        "len": 0,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 176,
+        "plan": 0,
+        "done": 176,
+        "planTime": "2026-11-18",
+        "actualTime": "2026-11-19",
+        "furnace": "F2635",
+        "unit": "热轧2线"
+      },
+      {
+        "coil": "C2612033-02-00",
+        "spec": "0.8×1000",
+        "len": 0,
+        "state": "在制品",
+        "proc": "冷轧",
+        "weight": 234,
+        "plan": 120,
+        "done": 0,
+        "planTime": "2026-11-20",
+        "planEnd": "2026-11-22",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "冷轧2线"
+      },
+      {
+        "coil": "C2612033-02-01",
+        "spec": "2.5×1300",
+        "len": 2438,
+        "state": "在制品",
+        "proc": "冷轧",
+        "weight": 135,
+        "plan": 0,
+        "done": 0,
+        "planTime": "2026-11-20",
+        "planEnd": "2026-11-23",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "冷轧1线"
+      }
+    ]
+  },
+  {
+    "id": "O261102034",
+    "lineNo": "340",
+    "material": "HD-33734",
+    "grade": "DX53D",
+    "qty": 760,
+    "route": [
+      "连铸",
+      "热轧",
+      "开平",
+      "热处理",
+      "发运"
+    ],
+    "proc": {
+      "连铸": {
+        "plan": 0,
+        "done": 760,
+        "planTime": "2026-11-18",
+        "actualTime": "2026-11-18"
+      },
+      "热轧": {
+        "plan": 0,
+        "done": 760,
+        "planTime": "2026-11-19",
+        "actualTime": "2026-11-20"
+      },
+      "开平": {
+        "plan": 0,
+        "done": 760,
+        "planTime": "2026-11-20",
+        "actualTime": "2026-11-20"
+      },
+      "热处理": {
+        "plan": 0,
+        "done": 760,
+        "planTime": "2026-11-22",
+        "actualTime": "2026-11-23"
+      },
+      "发运": {
+        "plan": 120,
+        "done": 0,
+        "planTime": "2026-11-24",
+        "planEnd": "2026-11-27",
+        "actualTime": "—"
+      }
+    },
+    "coils": [
+      {
+        "coil": "C2612034-00-00",
+        "spec": "1.2×1120",
+        "len": 2000,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 133,
+        "plan": 0,
+        "done": 133,
+        "planTime": "2026-11-18",
+        "actualTime": "2026-11-18",
+        "furnace": "F2634",
+        "unit": "连铸1机"
+      },
+      {
+        "coil": "C2612034-01-00",
+        "spec": "0.8×1000",
+        "len": 0,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 248,
+        "plan": 0,
+        "done": 248,
+        "planTime": "2026-11-19",
+        "actualTime": "2026-11-20",
+        "furnace": "F2635",
+        "unit": "热轧2线"
+      },
+      {
+        "coil": "C2612034-01-01",
+        "spec": "2.5×1300",
+        "len": 2438,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 156,
+        "plan": 0,
+        "done": 156,
+        "planTime": "2026-11-19",
+        "actualTime": "2026-11-20",
+        "furnace": "F2636",
+        "unit": "热轧1线"
+      },
+      {
+        "coil": "C2612034-02-00",
+        "spec": "2.5×1300",
+        "len": 2438,
+        "state": "成品",
+        "proc": "开平",
+        "weight": 140,
+        "plan": 0,
+        "done": 140,
+        "planTime": "2026-11-20",
+        "actualTime": "2026-11-20",
+        "furnace": "F2636",
+        "unit": "开平1线"
+      },
+      {
+        "coil": "C2612034-03-00",
+        "spec": "4.0×1600",
+        "len": 2500,
+        "state": "成品",
+        "proc": "热处理",
+        "weight": 251,
+        "plan": 0,
+        "done": 251,
+        "planTime": "2026-11-22",
+        "actualTime": "2026-11-23",
+        "furnace": "F2637",
+        "unit": "罩退2线"
+      },
+      {
+        "coil": "C2612034-04-00",
+        "spec": "1.5×1200",
+        "len": 2000,
+        "state": "在制品",
+        "proc": "发运",
+        "weight": 188,
+        "plan": 120,
+        "done": 0,
+        "planTime": "2026-11-24",
+        "planEnd": "2026-11-27",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "发运班组"
+      },
+      {
+        "coil": "C2612034-04-01",
+        "spec": "2.2×1200",
+        "len": 0,
+        "state": "在制品",
+        "proc": "发运",
+        "weight": 161,
+        "plan": 0,
+        "done": 0,
+        "planTime": "2026-11-24",
+        "planEnd": "2026-11-26",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "发运班组"
+      }
+    ]
+  },
+  {
+    "id": "O261102035",
+    "lineNo": "350",
+    "material": "HD-33735",
+    "grade": "SS400",
+    "qty": 880,
+    "route": [
+      "连铸",
+      "热轧",
+      "发运"
+    ],
+    "subs": [
+      {
+        "proc": "热轧",
+        "date": "2026-11-21",
+        "state": "已充当",
+        "qty": 180
+      }
+    ],
+    "proc": {
+      "连铸": {
+        "plan": 0,
+        "done": 880,
+        "planTime": "2026-11-19",
+        "actualTime": "2026-11-20"
+      },
+      "热轧": {
+        "plan": 0,
+        "done": 880,
+        "planTime": "2026-11-20",
+        "actualTime": "2026-11-21"
+      },
+      "发运": {
+        "plan": 0,
+        "done": 880,
+        "planTime": "2026-11-21",
+        "actualTime": "2026-11-21"
+      }
+    },
+    "coils": [
+      {
+        "coil": "C2612035-00-00",
+        "spec": "0.8×1000",
+        "len": 0,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 100,
+        "plan": 0,
+        "done": 100,
+        "planTime": "2026-11-19",
+        "actualTime": "2026-11-20",
+        "furnace": "F2635",
+        "unit": "连铸2机"
+      },
+      {
+        "coil": "C2612035-01-00",
+        "spec": "2.5×1300",
+        "len": 2438,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 132,
+        "plan": 0,
+        "done": 132,
+        "planTime": "2026-11-20",
+        "actualTime": "2026-11-21",
+        "furnace": "F2636",
+        "unit": "热轧1线"
+      },
+      {
+        "coil": "C2612035-01-01",
+        "spec": "4.0×1600",
+        "len": 2500,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 143,
+        "plan": 0,
+        "done": 143,
+        "planTime": "2026-11-20",
+        "actualTime": "2026-11-21",
+        "furnace": "F2637",
+        "unit": "热轧2线"
+      },
+      {
+        "coil": "C2612035-S1",
+        "spec": "5.0×1600",
+        "len": 2500,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 180,
+        "plan": 0,
+        "done": 0,
+        "sub": 180,
+        "subDate": "2026-11-21",
+        "planTime": "—",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "热轧1线"
+      },
+      {
+        "coil": "C2612035-02-00",
+        "spec": "4.0×1600",
+        "len": 2500,
+        "state": "成品",
+        "proc": "发运",
+        "weight": 119,
+        "plan": 0,
+        "done": 119,
+        "planTime": "2026-11-21",
+        "actualTime": "2026-11-21",
+        "furnace": "F2637",
+        "unit": "发运班组"
+      }
+    ]
+  },
+  {
+    "id": "O261102036",
+    "lineNo": "360",
+    "material": "HD-33736",
+    "grade": "Q235B",
+    "qty": 1020,
+    "route": [
+      "连铸",
+      "热轧",
+      "开平",
+      "酸轧",
+      "发运"
+    ],
+    "proc": {
+      "连铸": {
+        "plan": 320,
+        "done": 0,
+        "planTime": "2026-11-18",
+        "planEnd": "2026-11-20",
+        "actualTime": "—"
+      },
+      "热轧": null,
+      "开平": null,
+      "酸轧": null,
+      "发运": null
+    },
+    "coils": [
+      {
+        "coil": "C2612036-00-00",
+        "spec": "2.5×1300",
+        "len": 2438,
+        "state": "在制品",
+        "proc": "连铸",
+        "weight": 116,
+        "plan": 320,
+        "done": 0,
+        "planTime": "2026-11-18",
+        "planEnd": "2026-11-21",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "连铸1机"
+      },
+      {
+        "coil": "C2612036-00-01",
+        "spec": "4.0×1600",
+        "len": 2500,
+        "state": "在制品",
+        "proc": "连铸",
+        "weight": 243,
+        "plan": 0,
+        "done": 0,
+        "planTime": "2026-11-18",
+        "planEnd": "2026-11-21",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "连铸2机"
+      }
+    ]
+  },
+  {
+    "id": "O261102037",
+    "lineNo": "370",
+    "material": "HD-33737",
+    "grade": "Q355B",
+    "qty": 1200,
+    "route": [
+      "连铸",
+      "热轧",
+      "酸轧",
+      "镀锌",
+      "发运"
+    ],
+    "proc": {
+      "连铸": {
+        "plan": 0,
+        "done": 1200,
+        "planTime": "2026-11-16",
+        "actualTime": "2026-11-17"
+      },
+      "热轧": {
+        "plan": 0,
+        "done": 1200,
+        "planTime": "2026-11-17",
+        "actualTime": "2026-11-17"
+      },
+      "酸轧": {
+        "plan": 260,
+        "done": 0,
+        "planTime": "2026-11-19",
+        "planEnd": "2026-11-22",
+        "actualTime": "—"
+      },
+      "镀锌": null,
+      "发运": null
+    },
+    "coils": [
+      {
+        "coil": "C2612037-00-00",
+        "spec": "4.0×1600",
+        "len": 2500,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 98,
+        "plan": 0,
+        "done": 98,
+        "planTime": "2026-11-16",
+        "actualTime": "2026-11-17",
+        "furnace": "F2637",
+        "unit": "连铸2机"
+      },
+      {
+        "coil": "C2612037-01-00",
+        "spec": "1.5×1200",
+        "len": 2000,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 239,
+        "plan": 0,
+        "done": 239,
+        "planTime": "2026-11-17",
+        "actualTime": "2026-11-17",
+        "furnace": "F2638",
+        "unit": "热轧1线"
+      },
+      {
+        "coil": "C2612037-02-00",
+        "spec": "2.2×1200",
+        "len": 0,
+        "state": "在制品",
+        "proc": "酸轧",
+        "weight": 98,
+        "plan": 260,
+        "done": 0,
+        "planTime": "2026-11-19",
+        "planEnd": "2026-11-21",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "酸轧2线"
+      }
+    ]
+  },
+  {
+    "id": "O261102038",
+    "lineNo": "380",
+    "material": "HD-33738",
+    "grade": "SPCC",
+    "qty": 1350,
+    "route": [
+      "连铸",
+      "热轧",
+      "冷轧",
+      "酸轧",
+      "镀锌",
+      "连退",
+      "发运"
+    ],
+    "proc": {
+      "连铸": {
+        "plan": 0,
+        "done": 1350,
+        "planTime": "2026-11-18",
+        "actualTime": "2026-11-18"
+      },
+      "热轧": {
+        "plan": 0,
+        "done": 1350,
+        "planTime": "2026-11-19",
+        "actualTime": "2026-11-19"
+      },
+      "冷轧": {
+        "plan": 0,
+        "done": 1350,
+        "planTime": "2026-11-21",
+        "actualTime": "2026-11-22"
+      },
+      "酸轧": {
+        "plan": 0,
+        "done": 1350,
+        "planTime": "2026-11-22",
+        "actualTime": "2026-11-23"
+      },
+      "镀锌": {
+        "plan": 120,
+        "done": 0,
+        "planTime": "2026-11-23",
+        "planEnd": "2026-11-26",
+        "actualTime": "—"
+      },
+      "连退": null,
+      "发运": null
+    },
+    "coils": [
+      {
+        "coil": "C2612038-00-00",
+        "spec": "1.5×1200",
+        "len": 2000,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 92,
+        "plan": 0,
+        "done": 92,
+        "planTime": "2026-11-18",
+        "actualTime": "2026-11-18",
+        "furnace": "F2638",
+        "unit": "连铸1机"
+      },
+      {
+        "coil": "C2612038-01-00",
+        "spec": "2.2×1200",
+        "len": 0,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 216,
+        "plan": 0,
+        "done": 216,
+        "planTime": "2026-11-19",
+        "actualTime": "2026-11-19",
+        "furnace": "F2639",
+        "unit": "热轧2线"
+      },
+      {
+        "coil": "C2612038-02-00",
+        "spec": "2.0×1250",
+        "len": 2438,
+        "state": "成品",
+        "proc": "冷轧",
+        "weight": 126,
+        "plan": 0,
+        "done": 126,
+        "planTime": "2026-11-21",
+        "actualTime": "2026-11-22",
+        "furnace": "F2640",
+        "unit": "冷轧1线"
+      },
+      {
+        "coil": "C2612038-03-00",
+        "spec": "3.0×1500",
+        "len": 2500,
+        "state": "成品",
+        "proc": "酸轧",
+        "weight": 179,
+        "plan": 0,
+        "done": 179,
+        "planTime": "2026-11-22",
+        "actualTime": "2026-11-23",
+        "furnace": "F2641",
+        "unit": "酸轧2线"
+      },
+      {
+        "coil": "C2612038-03-01",
+        "spec": "1.2×1120",
+        "len": 2000,
+        "state": "成品",
+        "proc": "酸轧",
+        "weight": 151,
+        "plan": 0,
+        "done": 151,
+        "planTime": "2026-11-22",
+        "actualTime": "2026-11-23",
+        "furnace": "F2642",
+        "unit": "酸轧1线"
+      },
+      {
+        "coil": "C2612038-04-00",
+        "spec": "1.2×1120",
+        "len": 2000,
+        "state": "在制品",
+        "proc": "镀锌",
+        "weight": 197,
+        "plan": 120,
+        "done": 0,
+        "planTime": "2026-11-23",
+        "planEnd": "2026-11-26",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "镀锌1线"
+      }
+    ]
+  },
+  {
+    "id": "O261102039",
+    "lineNo": "390",
+    "material": "HD-33739",
+    "grade": "DX51D",
+    "qty": 1500,
+    "route": [
+      "连铸",
+      "热轧",
+      "冷轧",
+      "酸轧",
+      "连退",
+      "发运"
+    ],
+    "proc": {
+      "连铸": {
+        "plan": 0,
+        "done": 1500,
+        "planTime": "2026-11-19",
+        "actualTime": "2026-11-19"
+      },
+      "热轧": {
+        "plan": 0,
+        "done": 1500,
+        "planTime": "2026-11-20",
+        "actualTime": "2026-11-20"
+      },
+      "冷轧": {
+        "plan": 0,
+        "done": 1500,
+        "planTime": "2026-11-22",
+        "actualTime": "2026-11-22"
+      },
+      "酸轧": {
+        "plan": 0,
+        "done": 1500,
+        "planTime": "2026-11-24",
+        "actualTime": "2026-11-24"
+      },
+      "连退": {
+        "plan": 0,
+        "done": 1500,
+        "planTime": "2026-11-25",
+        "actualTime": "2026-11-26"
+      },
+      "发运": {
+        "plan": 0,
+        "done": 1500,
+        "planTime": "2026-11-27",
+        "actualTime": "2026-11-27"
+      }
+    },
+    "coils": [
+      {
+        "coil": "C2612039-00-00",
+        "spec": "2.2×1200",
+        "len": 0,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 164,
+        "plan": 0,
+        "done": 164,
+        "planTime": "2026-11-19",
+        "actualTime": "2026-11-19",
+        "furnace": "F2639",
+        "unit": "连铸2机"
+      },
+      {
+        "coil": "C2612039-00-01",
+        "spec": "2.0×1250",
+        "len": 2438,
+        "state": "成品",
+        "proc": "连铸",
+        "weight": 230,
+        "plan": 0,
+        "done": 230,
+        "planTime": "2026-11-19",
+        "actualTime": "2026-11-19",
+        "furnace": "F2640",
+        "unit": "连铸1机"
+      },
+      {
+        "coil": "C2612039-01-00",
+        "spec": "2.0×1250",
+        "len": 2438,
+        "state": "成品",
+        "proc": "热轧",
+        "weight": 184,
+        "plan": 0,
+        "done": 184,
+        "planTime": "2026-11-20",
+        "actualTime": "2026-11-20",
+        "furnace": "F2640",
+        "unit": "热轧1线"
+      },
+      {
+        "coil": "C2612039-02-00",
+        "spec": "3.0×1500",
+        "len": 2500,
+        "state": "成品",
+        "proc": "冷轧",
+        "weight": 150,
+        "plan": 0,
+        "done": 150,
+        "planTime": "2026-11-22",
+        "actualTime": "2026-11-22",
+        "furnace": "F2641",
+        "unit": "冷轧2线"
+      },
+      {
+        "coil": "C2612039-03-00",
+        "spec": "1.2×1120",
+        "len": 2000,
+        "state": "成品",
+        "proc": "酸轧",
+        "weight": 121,
+        "plan": 0,
+        "done": 121,
+        "planTime": "2026-11-24",
+        "actualTime": "2026-11-24",
+        "furnace": "F2642",
+        "unit": "酸轧1线"
+      },
+      {
+        "coil": "C2612039-04-00",
+        "spec": "0.8×1000",
+        "len": 0,
+        "state": "成品",
+        "proc": "连退",
+        "weight": 201,
+        "plan": 0,
+        "done": 201,
+        "planTime": "2026-11-25",
+        "actualTime": "2026-11-26",
+        "furnace": "F2643",
+        "unit": "连退2线"
+      },
+      {
+        "coil": "C2612039-04-01",
+        "spec": "2.5×1300",
+        "len": 2438,
+        "state": "成品",
+        "proc": "连退",
+        "weight": 157,
+        "plan": 0,
+        "done": 157,
+        "planTime": "2026-11-25",
+        "actualTime": "2026-11-26",
+        "furnace": "F2644",
+        "unit": "连退1线"
+      },
+      {
+        "coil": "C2612039-05-00",
+        "spec": "2.5×1300",
+        "len": 2438,
+        "state": "成品",
+        "proc": "发运",
+        "weight": 214,
+        "plan": 0,
+        "done": 214,
+        "planTime": "2026-11-27",
+        "actualTime": "2026-11-27",
+        "furnace": "F2644",
+        "unit": "发运班组"
+      },
+      {
+        "coil": "C2612039-05-01",
+        "spec": "4.0×1600",
+        "len": 2500,
+        "state": "成品",
+        "proc": "发运",
+        "weight": 134,
+        "plan": 0,
+        "done": 134,
+        "planTime": "2026-11-27",
+        "actualTime": "2026-11-27",
+        "furnace": "F2645",
+        "unit": "发运班组"
+      }
+    ]
+  },
+  {
+    "id": "O261102040",
+    "lineNo": "400",
+    "material": "HD-33740",
+    "grade": "DC01",
+    "qty": 480,
+    "route": [
+      "连铸",
+      "热轧",
+      "开平",
+      "热处理",
+      "发运"
+    ],
+    "proc": {
+      "连铸": {
+        "plan": 120,
+        "done": 0,
+        "planTime": "2026-11-16",
+        "planEnd": "2026-11-19",
+        "actualTime": "—"
+      },
+      "热轧": null,
+      "开平": null,
+      "热处理": null,
+      "发运": null
+    },
+    "coils": [
+      {
+        "coil": "C2612040-00-00",
+        "spec": "2.0×1250",
+        "len": 2438,
+        "state": "在制品",
+        "proc": "连铸",
+        "weight": 129,
+        "plan": 120,
+        "done": 0,
+        "planTime": "2026-11-16",
+        "planEnd": "2026-11-19",
+        "actualTime": "—",
+        "furnace": "—",
+        "unit": "连铸1机"
+      }
+    ]
+  }
+];
+
+/* ================= 工具函数 ================= */
+function statusOf(p){
+  if(!p) return 'none';
+  if(p.done>0 && p.plan===0) return 'done';
+  if(p.done>0 && p.plan>0) return 'run';
+  if(p.plan>0) return 'plan';
+  return 'none';
+}
+/* 充当记录统一入口：o.subs 数组 [{proc,date,state:'充当'|'已充当',qty}] */
+function subRecords(o){ return Array.isArray(o.subs) ? o.subs : []; }
+function subQtyOf(o,n){ return subRecords(o).filter(s=>s.proc===n).reduce((a,b)=>a+(b.qty||0),0); }
+/* 芯片四态：未排(灰) / 已排未产(蓝) / 当前工序(黄=既有已产也有剩余计划) / 已产·已充当(绿) */
+function chipStatus(o,n){
+  const p = o.proc[n];
+  const sub = (o.sub && o.sub[n]) || subQtyOf(o,n);
+  if(p && p.plan>0 && p.done>0) return 'cur';
+  if(p && p.plan>0) return 'plan';
+  if((p && p.done>0) || sub>0) return 'done';
+  return 'none';
+}
+/* hover 明细：每字段一行 */
+function chipTip(o,n){
+  const p = o.proc[n];
+  const sub = (o.sub && o.sub[n]) || subQtyOf(o,n);
+  return `<div class="tp-t">${n}</div>`
+    + `<div class="tp-r"><b>已排未产</b>${p?p.plan||0:0} t</div>`
+    + `<div class="tp-r"><b>已产</b>${p?p.done||0:0} t</div>`
+    + `<div class="tp-r"><b>已充当</b>${sub} t</div>`
+    + `<div class="tp-r"><b>计划日期</b>${p&&p.planTime||'—'}</div>`
+    + `<div class="tp-r"><b>实际完工</b>${p&&p.actualTime||'—'}</div>`;
+}
+/* 该订单工艺路径并集（按标准工序序排列） */
+function routeOf(o){ return PROCESS.filter(n=>o.route.includes(n)); }
+const ST_CLASS = {done:'st-done', run:'st-run', plan:'st-plan', none:'st-none'};
+function valid(s){ return s && s!=='—'; }
+/* 虚拟物料：有排产计划量但既未产出也未充当（计划占位，实物尚未存在） */
+function isVirtual(c){ return (c.plan||0)>0 && !(c.done>0) && !(c.sub>0); }
+/* 计划明细状态（物料行）：已产→生产完成；有充当→已充当；计划量>0 部分产出→生产中，全未产且工序已排→已下发，无计划→未下发 */
+function coilDetailState(c, p){
+  if((c.done||0)>0) return ['生产完成','sd-done'];
+  if((c.sub||0)>0) return ['已充当','sd-sub'];
+  if((c.plan||0)>0){
+    if(p && p.plan>0 && p.done>0) return ['生产中','sd-run'];
+    return ['已下发','sd-sent'];
+  }
+  return ['未下发','sd-none'];
+}
+function mmdd(s){ return s ? s.slice(5) : '—'; }
+
+let curOrder = 0, curProc = PROCESS[0], curDay = null, srcMode = '工序';
+let curBar = null; // {proc, type:'plan'|'actual'|'subdone'|'sub', days:Set} 选中的甘特任务条
+let curPage = 1, pageSize = 20; // 默认一页 20 条
+let qSales = '', qLine = '';
+
+function filteredOrders(){
+  return ORDERS.filter(o=>
+    (!qSales || o.id.toLowerCase().includes(qSales.toLowerCase())) &&
+    (!qLine || String(o.lineNo).includes(qLine))
+  );
+}
+
+/* ================= 左侧订单表（搜索+分页） ================= */
+function totalPages(){ return Math.max(1, Math.ceil(filteredOrders().length/pageSize)); }
+
+function buildTable(){
+  if(curPage>totalPages()) curPage = totalPages();
+  const tbody = document.querySelector('#orderTable tbody');
+  tbody.innerHTML = '';
+  const list = filteredOrders();
+  const start = (curPage-1)*pageSize, pageData = list.slice(start, start+pageSize);
+  pageData.forEach((o)=>{
+    const idx = ORDERS.indexOf(o);
+    const rt = routeOf(o);
+    let done=0, plan=0, cur=0;
+    rt.forEach(n=>{ const st=chipStatus(o,n); if(st==='done') done++; else if(st==='plan') plan++; else if(st==='cur') cur++; });
+    const pct = Math.round(((done + cur*0.9 + plan*0.4)/rt.length)*100);
+    const lastPlan = PROCESS.map(n=>o.proc[n]).filter(p=>p && valid(p.planTime)).map(p=>p.planTime).sort().pop() || '—';
+    const chain = rt.map(n=>{
+      const st = chipStatus(o,n);
+      return `<span class="chip ${st}" data-oid="${idx}" data-proc="${n}">${n}</span>`;
+    }).join('');
+    const tr = document.createElement('tr');
+    tr.className='data-row' + (idx===curOrder?' selected':'');
+    tr.dataset.idx = idx;
+    tr.innerHTML = `
+      <td><span class="order-id">${o.id}</span></td>
+      <td>${o.lineNo}</td>
+      <td>${o.grade}</td>
+      <td>${o.qty}</td>
+      <td><div class="chain">${chain}</div></td>
+      <td><div class="progress-cell"><div class="bar"><i style="width:${pct}%"></i></div><span class="pct">${pct}%</span></div></td>
+      <td><span class="due">${lastPlan==='—' ? '<span class="empty">—</span>' : mmdd(lastPlan)}</span></td>`;
+    tr.onclick = ()=>selectOrder(idx);
+    tbody.appendChild(tr);
+  });
+  buildPager();
+}
+
+function buildPager(){
+  const el = document.getElementById('pager');
+  const tp = totalPages();
+  const cnt = filteredOrders().length;
+  const btn = (p,label,cls='',dis=false)=>`<button class="${cls}" data-p="${p}" ${dis?'disabled':''}>${label}</button>`;
+  let pages = '';
+  for(let p=1;p<=tp;p++) pages += btn(p, p, p===curPage?'cur':'');
+  el.innerHTML = `
+    <span class="total">共 ${cnt} 单</span>
+    ${btn(curPage-1,'‹','',curPage<=1)}
+    ${pages}
+    ${btn(curPage+1,'›','',curPage>=tp)}
+    <span>条/页</span>
+    <select id="pageSizeSel">${[6,10,20].map(n=>`<option ${n===pageSize?'selected':''}>${n}</option>`).join('')}</select>`;
+  el.querySelectorAll('button[data-p]').forEach(b=>{
+    b.onclick = ()=>{ const p=+b.dataset.p; if(p>=1&&p<=tp&&p!==curPage){ curPage=p; buildTable(); } };
+  });
+  el.querySelector('#pageSizeSel').onchange = e=>{ pageSize=+e.target.value; curPage=1; buildTable(); };
+}
+
+/* 计划区间 planTime~planEnd（无 planEnd 则为单日）；本地日期拼接避免 toISOString 时区偏移 */
+function dateRange(a,b){
+  const out=[]; const d=new Date(a+'T00:00:00'); const e=new Date((b&&valid(b)?b:a)+'T00:00:00');
+  const fmt=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;
+  while(d<=e){ out.push(fmt(d)); d.setDate(d.getDate()+1); }
+  return out;
+}
+function collectDays(o){
+  const set = new Set();
+  PROCESS.forEach(n=>{ const p=o.proc[n]; if(p){ if(p.plan>0 && valid(p.planTime)) dateRange(p.planTime,p.planEnd).forEach(d=>set.add(d)); if(valid(p.actualTime)) set.add(p.actualTime); }});
+  o.coils.forEach(c=>{ if((c.plan||0)>0 && valid(c.planTime)) set.add(c.planTime); if(valid(c.actualTime)) set.add(c.actualTime); if(valid(c.subDate)) set.add(c.subDate); });
+  subRecords(o).forEach(s=>{ if(valid(s.date)) set.add(s.date); });
+  return [...set].sort();
+}
+
+function selectOrder(idx){
+  curOrder = idx;
+  document.querySelectorAll('#orderTable tbody tr').forEach(tr=>tr.classList.toggle('selected', +tr.dataset.idx===idx));
+  const o = ORDERS[idx];
+  // 默认落在「当前正在进行的工序」：优先进行中(run)，其次最后一个有状态的工序，保证物料明细有内容
+  const stList = PROCESS.map(n=>statusOf(o.proc[n]));
+  let defIdx = stList.lastIndexOf('run');
+  if(defIdx < 0){ for(let i=PROCESS.length-1;i>=0;i--){ if(stList[i]!=='none'){ defIdx=i; break; } } }
+  curProc = defIdx>=0 ? PROCESS[defIdx] : PROCESS[0];
+  curDay = null; curBar = null; srcMode='工序';
+  // 切换订单后甘特列宽复位为「自动」，默认充满容器
+  ganttColW = 0;
+  const sl = document.getElementById('ganttZoom'), sv = document.getElementById('ganttZoomVal');
+  if(sl){ sl.value = 0; } if(sv){ sv.textContent = '自动'; }
+  renderGantt();
+  renderPanel();
+}
+
+/* ================= 甘特图（全部工序固定展示；连续日期合并跨列长条；同日实绩/充当上下分层） ================= */
+let ganttColW = 0; // 0 = 自动（平分宽度，充满容器）
+const BAR_LABEL = {plan:'计划', actual:'已产', subdone:'已充当'};
+
+/* 把命中的日期沿坐标轴索引合并成跨列连续段；类型（已产/计划）变化处断开 */
+function mergeRuns(days, hit, typeOf){
+  const runs = [];
+  days.forEach((d,i)=>{
+    if(!hit.has(d)) return;
+    const t = typeOf(d);
+    const last = runs[runs.length-1];
+    if(last && last.type===t && last.end===i-1){ last.end=i; last.dates.push(d); }
+    else runs.push({start:i, end:i, dates:[d], type:t});
+  });
+  return runs;
+}
+
+function renderGantt(){
+  const o = ORDERS[curOrder];
+  const days = collectDays(o);
+  const grid = document.getElementById('ganttGrid');
+  grid.style.setProperty('--cols', Math.max(days.length,1));
+  grid.style.setProperty('--rows', PROCESS.length*2); // 每工序 2 个子行（上：实绩/计划，下：充当）
+  if(ganttColW>0) grid.style.setProperty('--colw', ganttColW+'px');
+  else grid.style.removeProperty('--colw');
+  grid.innerHTML = '';
+
+  const mk = (cls,txt)=>{ const e=document.createElement('div'); e.className=cls; if(txt!==undefined) e.textContent=txt; return e; };
+  const place = (e,col,row,rowSpan,colSpan)=>{ e.style.gridColumn=col+(colSpan&&colSpan>1?` / span ${colSpan}`:''); e.style.gridRow=row+(rowSpan?` / span ${rowSpan}`:''); grid.appendChild(e); };
+
+  const hl = mk('g-head','工序 ＼ 日期'); place(hl,1,1);
+  days.forEach((d,i)=>{ const h=mk('g-head',mmdd(d)); place(h,i+2,1); });
+
+  PROCESS.forEach((n,r)=>{
+    const p = o.proc[n];
+    const base = 2 + r*2;          // 该工序占 grid 行 base、base+1
+    const coils = o.coils.filter(c=>c.proc===n);
+    const recs  = subRecords(o).filter(s=>s.proc===n);
+
+    // 三类日期集合（plan=0 的历史计划日期不生成计划条；同日已产优先；充当统一并入「已充当」）
+    const actual=new Set(), plan=new Set(), subdone=new Set();
+    if(p){ if(p.plan>0 && valid(p.planTime)) dateRange(p.planTime,p.planEnd).forEach(d=>plan.add(d)); if(p.done>0 && valid(p.actualTime)) actual.add(p.actualTime); }
+    coils.forEach(c=>{
+      if((c.plan||0)>0 && valid(c.planTime)) plan.add(c.planTime);
+      if((c.done||0)>0 && valid(c.actualTime)) actual.add(c.actualTime);
+      if((c.sub||0)>0 && valid(c.subDate)) subdone.add(c.subDate);
+    });
+    recs.forEach(s=>{ if(valid(s.date)) subdone.add(s.date); });
+    plan.forEach(d=>{ if(actual.has(d)) plan.delete(d); });
+
+    const topRuns = mergeRuns(days, new Set([...actual,...plan]), d=>actual.has(d)?'actual':'plan');
+    const botRuns = mergeRuns(days, subdone, ()=>'subdone');
+
+    // 工序名（冻结列，跨该工序 2 个子行）；仅「选中工序+工序汇总」时高亮
+    const label = mk('g-label');
+    const subQ = subQtyOf(o,n) || coils.reduce((a,c)=>a+(c.sub||0),0);
+    label.innerHTML = `<span>${n}</span><span class="nums">排 ${p?p.plan||0:0} / 产 ${p?p.done||0:0}${subQ?' / 已充 '+subQ:''}</span>`;
+    if(n===curProc && srcMode==='工序') label.classList.add('active');
+    label.onclick = ()=>{ curProc=n; curBar=null; srcMode='工序'; renderGantt(); renderPanel(); };
+    place(label,1,base,2);
+
+    // 日期背景格（跨 2 子行，保证纵向分隔线连续）
+    days.forEach((d,i)=>{ place(mk('g-cell'),i+2,base,2); });
+
+    // 上排条：已产/计划；下排无条时上排条垂直居中占满整行
+    const runQty = (run,key)=> run.dates.reduce((a,dt)=>a + coils.filter(c=>c[key+'Time']===dt || (key==='sub'&&c.subDate===dt)).reduce((x,c)=>x+((key==='plan'?c.plan:key==='sub'?c.sub:c.done)||0),0),0);
+    const addBar = (run,laneRow)=>{
+      const b = mk('g-bar '+run.type);
+      const q = run.type==='subdone' ? runQty(run,'sub')
+              : run.type==='plan' ? (runQty(run,'plan') || (p?p.plan||0:0)) : (runQty(run,'actual') || (run.type==='actual'&&p&&p.done>0&&!coils.some(c=>(c.done||0)>0&&run.dates.includes(c.actualTime)) ? p.done : 0));
+      b.textContent = BAR_LABEL[run.type] + (q>0 ? ' '+q+'t' : '');
+      if(run.dates.length>1) b.title = run.dates.map(mmdd).join(' ~ ');
+      const isSel = curBar && curBar.proc===n && curBar.type===run.type && curBar.d0===run.dates[0];
+      if(isSel) b.classList.add('sel');
+      b.onclick = (e)=>{
+        e.stopPropagation();
+        curProc=n; curDay=null; srcMode='时间轴对象';
+        curBar={proc:n, type:run.type, dates:run.dates, d0:run.dates[0], d1:run.dates[run.dates.length-1]};
+        renderGantt(); renderPanel();
+      };
+      const full = solo || (laneRow===base && botRuns.length===0); // 单条占整行，双条各占一子行
+      place(b, run.start+2, laneRow, full ? 2 : 1, run.end-run.start+1); // 连续日期合并跨列
+      b.style.alignSelf = full ? 'center' : 'stretch';
+      b.style.height = full ? '46%' : '100%';
+    };
+    const solo = topRuns.length===0 && botRuns.length>0; // 仅充当条 → 居中占整行
+    topRuns.forEach(run=>addBar(run,base));
+    botRuns.forEach(run=>addBar(run, solo ? base : base+1));
+  });
+}
+
+/* 滑轴调节甘特单元格宽度：最左=自动平分，向右加宽；无论何种模式列宽不小于 88px，超出区域横向滚动 */
+function initGanttSlider(){
+  const slider = document.getElementById('ganttZoom');
+  const out = document.getElementById('ganttZoomVal');
+  slider.oninput = ()=>{
+    const v = +slider.value;
+    if(v<=0){ ganttColW = 0; out.textContent = '自动'; }
+    else { ganttColW = Math.max(88, v); out.textContent = ganttColW+'px'; }
+    renderGantt();
+  };
+}
+
+/* ================= 物料明细面板 ================= */
+function renderPanel(keepPage){
+  const o = ORDERS[curOrder], p = o.proc[curProc];
+  const sub = (o.sub && o.sub[curProc]) || subQtyOf(o,curProc);
+  let coils = o.coils.filter(c=>c.proc===curProc);
+  // 来源只展示日期或"工序汇总"；标题（xx物料明细）随选中工序变化
+  let srcText = '来源：工序汇总';
+  let barMode = null; // 'plan'|'actual'|'subdone'：按任务条类型收窄统计框并标识虚拟物料
+  if(srcMode==='时间轴对象' && curBar){
+    const ds = new Set(curBar.dates);
+    barMode = curBar.type;
+    if(curBar.type==='subdone'){
+      coils = coils.filter(c=> (c.sub||0)>0 && ds.has(c.subDate));
+    } else if(curBar.type==='plan'){
+      // 计划块：只挂"未产未充当"的计划量物料（全为虚拟），要么无明细要么全虚拟
+      coils = coils.filter(c=> isVirtual(c) && ds.has(c.planTime));
+    } else { // actual：该条覆盖日期内产出的卷（已产必有物料）
+      coils = coils.filter(c=> (c.done||0)>0 && ds.has(c.actualTime));
+    }
+    const rng = curBar.dates.length>1 ? `${mmdd(curBar.dates[0])}~${mmdd(curBar.dates[curBar.dates.length-1])}` : mmdd(curBar.dates[0]);
+    srcText = `来源：${rng}`;
+  }
+  document.getElementById('panelTitle').textContent = `${curProc}物料明细`;
+  document.getElementById('panelTitleInfo').innerHTML =
+    `<span class="pt-src">${srcText}</span>`
+    + `<span class="pt-meta">订单 <b>${o.id}</b> ／ 行号 <b>${o.lineNo}</b> ／ 钢种 <b>${o.grade}</b> ／ 订单量 <b>${o.qty} t</b>${sub?` ／ 已充当 <b>${sub} t</b>`:''}</span>`;
+
+  const sumPlan = coils.reduce((s,c)=>s+(c.plan||0),0);
+  const sumDone = coils.reduce((s,c)=>s+(c.done||0),0);
+  const sumSub  = coils.reduce((s,c)=>s+(c.sub||0),0);
+  const summary = document.getElementById('panelSummary');
+  // 充当块：不展示已排未产/已产；计划块：已产量替代已充当量；已产块：不展示已充当量
+  let boxes = '';
+  if(barMode!=='subdone') boxes += `<div class="box">已排未产量<b class="n-p">${sumPlan} t</b></div>`;
+  if(barMode!=='subdone') boxes += `<div class="box">已产量<b class="n-d">${sumDone} t</b></div>`;
+  if(barMode!=='actual' && barMode!=='plan') boxes += `<div class="box">已充当量<b>${sumSub} t</b></div>`;
+  boxes += `<div class="box">物料数<b>${coils.length}</b></div>`;
+  summary.innerHTML = boxes;
+
+  renderCoilTable(coils, barMode, keepPage);
+}
+
+/* 物料列表分页：每页 10 条；选中变化（keepPage=false）回到第 1 页 */
+let coilCur = 1, coilSize = 10;
+function renderCoilTable(coils, barMode, keepPage){
+  const tbody = document.querySelector('#coilTable tbody');
+  tbody.innerHTML = '';
+  const tp = Math.max(1, Math.ceil(coils.length/coilSize));
+  if(!keepPage) coilCur = 1;
+  if(coilCur > tp) coilCur = tp;
+  if(coils.length===0){
+    tbody.innerHTML = `<tr><td colspan="10" class="empty" style="text-align:center;padding:20px">该对象暂无挂接物料</td></tr>`;
+    buildCoilPager(0, tp);
+    return;
+  }
+  coils.slice((coilCur-1)*coilSize, coilCur*coilSize).forEach(c=>{
+    const tr = document.createElement('tr');
+    // 状态列展示计划明细状态：已产→生产完成；充当→已充当；未产计划→生产中/已下发/未下发
+    const st = coilDetailState(c, ORDERS[curOrder].proc[c.proc]);
+    const actual = (!valid(c.actualTime)) ? '<span class="empty">—</span>' : c.actualTime; // 普通白色文字
+    const spec = (c.spec||'—').split('×');
+    const th = spec[0]||'—', wd = spec[1]||'—';
+    const len = (c.len && c.len!=='0') ? c.len : '—';
+    // 计划条联动的物料均为虚拟物料（尚未产出的计划占位），物料号右侧加"虚拟"标签
+    const virtual = barMode==='plan';
+    tr.innerHTML = `
+      <td><span class="order-id">${c.coil}</span>${virtual?'<span class="tag-v">虚拟</span>':''}</td>
+      <td>${th}</td>
+      <td>${wd}</td>
+      <td>${len}</td>
+      <td><span class="state-tag ${st[1]}">${st[0]}</span></td>
+      <td>${c.weight}</td>
+      <td>${c.planTime||'—'}</td>
+      <td>${actual}</td>
+      <td>${c.unit||'—'}</td>
+      <td>${c.furnace||'—'}</td>`;
+    tbody.appendChild(tr);
+  });
+  buildCoilPager(coils.length, tp);
+}
+
+function buildCoilPager(cnt, tp){
+  const el = document.getElementById('coilPager');
+  tp = Math.max(1, tp || 1);
+  // 结构恒定：计数 + ‹ 页码 › 始终渲染（0 条/单页时按钮置灰不消失），位置固定在右下角
+  const btn = (p,label,cls='',dis=false)=>`<button class="${cls}" data-p="${p}" ${dis?'disabled':''}>${label}</button>`;
+  let pages = '';
+  const show = tp<=8 ? [...Array(tp)].map((_,i)=>i+1)
+    : [...new Set([1,2,coilCur-1,coilCur,coilCur+1,tp-1,tp].filter(p=>p>=1&&p<=tp))];
+  let prev=0;
+  show.forEach(p=>{ if(p-prev>1) pages += `<span style="color:var(--dim)">…</span>`; pages += btn(p,p,p===coilCur?'cur':''); prev=p; });
+  el.innerHTML = `
+    <span class="total">共 ${cnt} 条物料</span>
+    ${btn(coilCur-1,'‹','',coilCur<=1)}
+    ${pages}
+    ${btn(coilCur+1,'›','',coilCur>=tp)}`;
+  el.querySelectorAll('button[data-p]').forEach(b=>{
+    b.onclick = ()=>{ const p=+b.dataset.p; if(p>=1&&p<=tp&&p!==coilCur){ coilCur=p; renderPanel(true); } };
+  });
+}
+
+/* ================= 搜索与芯片 hover 明细 ================= */
+function initSearch(){
+  const qs = document.getElementById('qSales'), ql = document.getElementById('qLine');
+  const apply = ()=>{ qSales = qs.value.trim(); qLine = ql.value.trim(); curPage = 1; buildTable(); };
+  qs.oninput = apply; ql.oninput = apply;
+  document.getElementById('qReset').onclick = ()=>{ qs.value=''; ql.value=''; apply(); };
+}
+
+function initChipTip(){
+  const tip = document.getElementById('tip');
+  document.getElementById('orderTable').addEventListener('mouseover', e=>{
+    const chip = e.target.closest('.chip'); if(!chip) return;
+    const o = ORDERS[+chip.dataset.oid];
+    tip.innerHTML = chipTip(o, chip.dataset.proc);
+    tip.style.display = 'block';
+    positionTip(e);
+  });
+  document.getElementById('orderTable').addEventListener('mousemove', e=>{
+    if(tip.style.display==='block') positionTip(e);
+  });
+  document.getElementById('orderTable').addEventListener('mouseout', e=>{
+    if(e.target.closest('.chip')) tip.style.display='none';
+  });
+  function positionTip(e){
+    const pad=14, tw=tip.offsetWidth, thh=tip.offsetHeight;
+    let x=e.clientX+pad, y=e.clientY+pad;
+    if(x+tw>window.innerWidth-8) x=e.clientX-tw-pad;
+    if(y+thh>window.innerHeight-8) y=e.clientY-thh-pad;
+    tip.style.left=x+'px'; tip.style.top=y+'px';
+  }
+}
+
+/* ================= 时钟 ================= */
+function tickClock(){
+  const d = new Date();
+  const wk = ['日','一','二','三','四','五','六'][d.getDay()];
+  const pad = x=>String(x).padStart(2,'0');
+  document.getElementById('clock').textContent =
+    `${d.getFullYear()}/${pad(d.getMonth()+1)}/${pad(d.getDate())} 星期${wk} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+setInterval(tickClock, 1000); tickClock();
+
+buildTable();
+initGanttSlider();
+initSearch();
+initChipTip();
+selectOrder(0);
+</script>
+</body>
+</html>

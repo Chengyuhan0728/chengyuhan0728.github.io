@@ -1,0 +1,2342 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>全流程工序作业计划甘特图 · 智能大屏</title>
+<style>
+  :root{
+    --laneW:264px; --laneMainW:168px; --laneSubW:96px;
+    --bg:#040f1f; --panel:#081d36; --panel2:#0a2647; --panel3:#0c2c50;
+    --line:#143a66; --line2:#1d4e86;
+    --text:#d9ecff; --sub:#9dc0dc; --dim:#7f9dba;
+    --cyan:#3fd0ff; --blue:#2f80ff; --green:#1ee08a; --amber:#ffb02e; --red:#ff5b5b;
+    --dhcr:#4ec98a; --hcr:#b46937; --ccr:#7c8ea6;
+    --W:1440px; --gridW:30px; --gridW6:180px;
+  }
+  *{ box-sizing:border-box; margin:0; padding:0 }
+  html,body{ height:100%; overflow:hidden }
+  body{
+    font-family:"Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;
+    color:var(--text);
+    background:
+      radial-gradient(ellipse at 50% -10%, rgba(30,100,200,.22), transparent 55%),
+      radial-gradient(ellipse at 85% 110%, rgba(15,80,170,.18), transparent 50%),
+      repeating-linear-gradient(0deg, rgba(70,140,220,.05) 0 1px, transparent 1px 42px),
+      repeating-linear-gradient(90deg, rgba(70,140,220,.05) 0 1px, transparent 1px 42px),
+      var(--bg);
+    display:flex;flex-direction:column;-webkit-font-smoothing:antialiased;
+  }
+
+  /* ===== 顶部标题栏 ===== */
+  .screen-head{
+    flex:none;height:52px;display:flex;align-items:center;justify-content:space-between;
+    padding:0 20px;position:relative;
+    background:linear-gradient(180deg, rgba(16,58,110,.55), rgba(6,20,40,.1));
+    border-bottom:1px solid rgba(63,208,255,.25);
+  }
+  .screen-head::after{
+    content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;
+    background:linear-gradient(90deg,transparent,rgba(63,208,255,.8) 30%,rgba(47,128,255,.9) 50%,rgba(63,208,255,.8) 70%,transparent);
+    filter:blur(.4px);
+  }
+  .head-left{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--sub);letter-spacing:1px;min-width:340px}
+  .head-left .mark{display:flex;gap:3px;align-items:center}
+  .head-left .mark i{width:4px;height:12px;background:var(--cyan);box-shadow:0 0 6px var(--cyan)}
+  .head-left .mark i:nth-child(2){height:9px;opacity:.7}
+  .head-left .mark i:nth-child(3){height:6px;opacity:.45}
+  .title-wrap{position:absolute;left:50%;top:0;transform:translateX(-50%);height:52px;display:flex;align-items:center;justify-content:center;min-width:520px}
+  .title-bg{position:absolute;inset:5px 0;background:linear-gradient(90deg, rgba(20,80,160,0), rgba(28,100,190,.55) 25%, rgba(28,100,190,.55) 75%, rgba(20,80,160,0));clip-path:polygon(6% 0,94% 0,100% 100%,0 100%)}
+  .screen-title{position:relative;font-size:23px;font-weight:700;letter-spacing:6px;color:#eaf6ff;text-shadow:0 0 14px rgba(63,208,255,.75),0 0 40px rgba(47,128,255,.5)}
+  .head-right{display:flex;align-items:center;gap:10px;min-width:340px;justify-content:flex-end}
+  .clock{display:flex;align-items:center;gap:7px;font-variant-numeric:tabular-nums;color:#bed3e5;font-size:12.5px;letter-spacing:1px}
+  .pulse{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);animation:blink 1.6s infinite}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+
+  /* ===== 主区域 ===== */
+  .app{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;padding:9px 14px 10px}
+  .card{
+    background:linear-gradient(180deg, rgba(14,44,84,.72), rgba(7,22,42,.82));
+    border:1px solid rgba(63,160,255,.28);border-radius:6px;
+    box-shadow:inset 0 0 30px rgba(20,90,180,.12), 0 4px 18px rgba(0,0,0,.35);
+    position:relative;display:flex;flex-direction:column;min-height:0;min-width:0;
+  }
+  .card::before,.card::after{content:"";position:absolute;width:12px;height:12px;pointer-events:none}
+  .card::before{top:-1px;left:-1px;border-top:2px solid var(--cyan);border-left:2px solid var(--cyan)}
+  .card::after{bottom:-1px;right:-1px;border-bottom:2px solid var(--cyan);border-right:2px solid var(--cyan)}
+  .card-head h3{font-size:13px;font-weight:600;letter-spacing:2px;color:#eaf6ff;position:relative;padding-left:10px;white-space:nowrap}
+  .card-head h3::before{content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);width:4px;height:13px;background:var(--cyan);box-shadow:0 0 6px var(--cyan)}
+
+  /* ===== 分组 KPI ===== */
+  .kpis{flex:none;display:grid;grid-template-columns:3.2fr 5fr;gap:8px}
+  .kpi-grp{
+    background:linear-gradient(180deg, rgba(14,44,84,.72), rgba(7,22,42,.82));
+    border:1px solid rgba(63,160,255,.28);border-radius:6px;padding:6px 9px 8px;min-width:0;
+  }
+  .kpi-grp-head{display:flex;align-items:center;gap:6px;margin-bottom:5px;padding-left:2px;font-size:10.5px;font-weight:650;color:#cfe6ff;letter-spacing:.5px}
+  .kpi-grp-head i{width:7px;height:7px;border-radius:50%;flex:0 0 7px;box-shadow:0 0 6px currentColor}
+  .kpi-cards{display:grid;gap:6px}
+  .kpi-cards.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .kpi-cards.c5{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .kpi{
+    background:rgba(10,32,60,.6);border:1px solid rgba(63,160,255,.22);border-radius:5px;
+    padding:5px 9px 6px 10px;position:relative;overflow:hidden;cursor:default;min-width:0;
+    display:flex;flex-direction:column;justify-content:center;min-height:52px;
+    transition:border-color .14s, background .14s;
+  }
+  .kpi:hover{border-color:rgba(63,208,255,.6);background:rgba(20,60,110,.6)}
+  .kpi::after{content:'';position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--kc,var(--cyan));opacity:.9}
+  .kpi .k{font-size:10px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpi .v{margin-top:2px;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1;color:#eaf6ff}
+  .kpi .v.is-warn{color:#ffd479}
+  .kpi .v.is-alert{color:#ff9494}
+  .kpi .v span{font-size:10px;font-weight:400;color:var(--sub);margin-left:3px}
+  .kpi .s{margin-top:2px;font-size:9.5px;color:#a6c6e2;line-height:1.3;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  /* ===== 在制品&成品 + 装炉结构（同一行） ===== */
+  .stats-row{flex:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px;min-width:0}
+  .wip{display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:6px 12px 7px;min-width:0}
+  .wip-title{display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:650;color:#cfe6ff;letter-spacing:.5px;white-space:nowrap}
+  .wip-title i{width:7px;height:7px;border-radius:50%;flex:0 0 7px;box-shadow:0 0 6px currentColor}
+  .wip-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;width:100%;min-width:0}
+  .wip-item{
+    position:relative;padding:5px 8px 5px 10px;border-radius:5px;overflow:hidden;
+    background:rgba(10,32,60,.6);border:1px solid rgba(63,160,255,.22);cursor:default;transition:border-color .14s, background .14s;
+  }
+  .wip-item::before{content:'';position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--wc,var(--cyan));opacity:.85}
+  .wip-item:hover{border-color:rgba(63,208,255,.6);background:rgba(20,60,110,.6)}
+  .wip-item .wk{display:flex;align-items:center;gap:5px;font-size:9.5px;color:#b4d0e8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .wip-item .wk i{width:6px;height:6px;border-radius:2px;flex:0 0 6px}
+  .wip-item .wk span{overflow:hidden;text-overflow:ellipsis}
+  .wip-item .wv-row{display:flex;align-items:baseline;justify-content:space-between;gap:6px;margin-top:2px;font-variant-numeric:tabular-nums}
+  .wip-item .wv{font-size:15px;font-weight:700;line-height:1.1;color:#eaf6ff;white-space:nowrap}
+  .wip-item .wv em{font-style:normal;font-size:9.5px;font-weight:400;color:var(--sub);margin-left:2px}
+  .wip-item .wt{font-size:10px;color:#a6c6e2;white-space:nowrap}
+
+  /* ===== 装炉结构 ===== */
+  .heatstat{display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:6px 12px 7px;min-width:0}
+  .hs-title{display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:650;color:#cfe6ff;letter-spacing:.5px;white-space:nowrap}
+  .hs-title i{width:7px;height:7px;border-radius:50%;flex:0 0 7px;box-shadow:0 0 6px currentColor}
+  .hs-body{display:flex;align-items:stretch;gap:8px;width:100%;min-width:0}
+  .hs-items{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;flex:1 1 0;min-width:0}
+  .hs-item{position:relative;padding:4px 7px 4px 10px;border-radius:5px;overflow:hidden;background:rgba(10,32,60,.6);border:1px solid rgba(63,160,255,.22);cursor:default;transition:border-color .14s, background .14s}
+  .hs-item::before{content:'';position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--mc,var(--cyan));opacity:.9}
+  .hs-item:hover{border-color:rgba(63,208,255,.6);background:rgba(20,60,110,.6)}
+  .hs-item .hk{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:9.5px;color:var(--sub);white-space:nowrap}
+  .hs-item .hk-l{display:inline-flex;align-items:center;gap:5px}
+  .hs-item .d{width:6px;height:6px;border-radius:2px;flex:0 0 6px}
+  .hs-item .hk-tag{font-size:9px;color:var(--dim);font-variant-numeric:tabular-nums}
+  .hs-item .hv-row{display:flex;align-items:baseline;justify-content:space-between;gap:6px;margin-top:2px;font-variant-numeric:tabular-nums}
+  .hs-item b{font-size:15px;font-weight:700;line-height:1.1}
+  .hs-item em{font-style:normal;color:#a6c6e2;font-size:9.5px;white-space:nowrap}
+  .hs-bar-card{flex:1 1 0;min-width:200px;padding:4px 10px;border-radius:5px;background:rgba(10,32,60,.6);border:1px solid rgba(63,160,255,.22);display:flex;flex-direction:column;justify-content:center;gap:5px}
+  .hs-bar-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:9.5px;color:var(--sub)}
+  .hs-bar-head span{color:#a6c6e2;font-variant-numeric:tabular-nums}
+  .hs-bar{height:9px;border-radius:5px;overflow:hidden;display:flex;gap:2px;background:rgba(10,32,60,.8)}
+  .hs-bar i{height:100%;transition:width .3s;border-radius:2px}
+
+  /* ===== 明细状态徽标 ===== */
+  .stt{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:600;line-height:1.4;padding:1px 6px;border-radius:4px;background:color-mix(in srgb, var(--sc) 12%, transparent);color:color-mix(in srgb, var(--sc) 72%, #fff);white-space:nowrap;border:1px solid color-mix(in srgb, var(--sc) 38%, transparent)}
+  .stt i{width:5px;height:5px;border-radius:50%;background:color-mix(in srgb, var(--sc) 85%, #fff)}
+  .stt.dim{opacity:.45}
+  .stt-bar{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+  .stt-bar .stt.on{background:rgba(63,208,255,.22);color:#eaf6ff;font-weight:600;border-color:var(--cyan)}
+
+  /* ===== 甘特看板 ===== */
+  .board{flex:1;min-height:0}
+  .board-head{
+    flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 12px;
+    border-bottom:1px solid rgba(63,160,255,.25);background:linear-gradient(90deg, rgba(28,100,190,.45), rgba(28,100,190,.05) 70%);flex-wrap:wrap;
+  }
+  .bh-left{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-width:0}
+  .board-head h3, .board-head h2{margin:0;font-size:13px;font-weight:600;color:#eaf6ff;letter-spacing:1px}
+  .legend{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .legend-group{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap}
+  .legend-sep{width:1px;height:14px;background:var(--line2);margin:0 4px;flex:0 0 1px}
+  .chip{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border:1px solid rgba(63,160,255,.25);border-radius:12px;font-size:10px;color:var(--sub);cursor:pointer;user-select:none;background:rgba(10,32,60,.6);white-space:nowrap;transition:all .14s}
+  .chip:hover{border-color:rgba(63,208,255,.6);background:rgba(20,60,110,.6)}
+  .chip .sw{width:8px;height:8px;border-radius:2px}
+  .chip.on{background:rgba(63,208,255,.18);border-color:rgba(63,208,255,.55);color:#eaf6ff}
+  .bh-right{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+  .btn{appearance:none;cursor:pointer;border:1px solid rgba(63,160,255,.35);background:rgba(16,58,110,.5);color:#bfe0ff;font-size:10px;padding:3px 9px;border-radius:4px;font-family:inherit;white-space:nowrap}
+  .btn:hover{background:rgba(63,160,255,.25);border-color:var(--cyan);color:#fff}
+  .link-switch{display:flex;align-items:center;gap:7px;font-size:10px;color:#a8c0d4;padding:0 8px;border:1px solid rgba(63,160,255,.3);background:rgba(10,32,60,.7);border-radius:4px;height:24px}
+  .switch{position:relative;display:inline-block;width:30px;height:16px;cursor:pointer}
+  .switch input{opacity:0;width:0;height:0;position:absolute}
+  .switch .sl{position:absolute;inset:0;border-radius:8px;background:rgba(90,110,130,.55);transition:.15s}
+  .switch .sl::before{content:"";position:absolute;left:2px;top:2px;width:12px;height:12px;border-radius:50%;background:#d6e4f0;transition:.15s}
+  .switch input:checked + .sl{background:rgba(63,208,255,.55);box-shadow:0 0 8px rgba(63,208,255,.4)}
+  .switch input:checked + .sl::before{transform:translateX(14px);background:#fff}
+  .seg{display:flex;align-items:center;background:rgba(10,32,60,.7);border:1px solid rgba(63,160,255,.3);border-radius:4px;overflow:hidden}
+  .seg .lab{font-size:9.5px;color:var(--sub);padding:0 6px 0 8px;letter-spacing:.3px}
+  .seg button{appearance:none;border:0;background:transparent;color:#a8c0d4;height:24px;padding:0 8px;font-size:10px;cursor:pointer;font-family:inherit;border-left:1px solid rgba(63,160,255,.18);white-space:nowrap}
+  .seg button:hover{background:rgba(63,160,255,.2);color:#fff}
+  .seg button.on{background:rgba(63,208,255,.22);color:#9ff0ff;font-weight:600}
+  .seg.small button{height:24px;padding:0 7px;font-size:9.5px}
+  .board-head .seg button{height:24px;padding:0 9px}
+  .board-head .seg.small button{height:24px;padding:0 7px}
+  .board-head .seg .lab{padding:0 6px 0 8px}
+
+  .scroll{overflow:auto;flex:1;min-height:0;position:relative}
+  .scroll::-webkit-scrollbar{height:9px;width:9px}
+  .scroll::-webkit-scrollbar-track{background:rgba(10,32,60,.6)}
+  .scroll::-webkit-scrollbar-thumb{background:rgba(63,160,255,.35);border-radius:5px;border:2px solid rgba(10,32,60,.6)}
+  .canvas{position:relative;user-select:none}
+
+  .axis-row{display:flex;height:42px;background:var(--panel2)}
+  .axis-corner{width:var(--laneW);flex:0 0 var(--laneW);position:sticky;left:0;z-index:10;background:#0a2544;border-right:1px solid var(--line);border-bottom:1px solid var(--line);display:flex;flex-direction:column;justify-content:center;padding:0}
+  .axis-corner:not(.is-overview){padding:0 10px}
+  .axis-corner .ac1{font-size:11px;color:#cfe6ff;font-weight:600}
+  .axis-corner .ac2{font-size:9px;color:var(--dim);margin-top:2px}
+  .axis-corner.is-overview{flex-direction:row;align-items:stretch;padding:0}
+  .axis-corner .ac-main{width:var(--laneMainW);flex:0 0 var(--laneMainW);padding:0 10px;border-right:1px solid var(--line);display:flex;flex-direction:column;justify-content:center}
+  .axis-corner .ac-m-top{display:flex;align-items:center;justify-content:space-between;gap:4px}
+  .axis-corner .ac-rate{font-size:9px;color:var(--dim);font-weight:500}
+  .axis-corner .ac-sub{width:var(--laneSubW);flex:0 0 var(--laneSubW);padding:0 8px;display:flex;flex-direction:column;justify-content:center}
+  .axis-past{position:absolute;left:0;top:0;height:42px;pointer-events:none;z-index:1;background:linear-gradient(180deg, rgba(30,224,138,.14), rgba(30,224,138,.05));border-right:1px solid rgba(77,232,174,.6);border-bottom:2px solid rgba(77,232,174,.6)}
+  .axis-past em{position:absolute;left:50%;transform:translateX(-50%);top:24px;font-style:normal;font-size:9px;letter-spacing:.6px;color:#8ff0c8;background:rgba(8,17,22,.8);padding:0 5px;border-radius:2px;white-space:nowrap}
+  .axis-track{position:relative;border-bottom:1px solid var(--line);flex:0 0 auto;background-image:linear-gradient(90deg, rgba(80,150,220,.12) 0 1px, transparent 1px);background-size:var(--gridW) 100%;background-color:#0a2647}
+  .tick{position:absolute;top:0;bottom:0}
+  .tick .tk-label{position:absolute;left:4px;top:9px;font-size:10px;color:#8399ad;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .tick.major .tk-label{color:#bfe0ff;font-weight:600}
+  .tick.day .tk-label{color:#9ff0ff;font-weight:700}
+
+  .lanes{position:relative}
+  .lane-row{display:flex;border-bottom:1px solid var(--line)}
+  .lane-row.lane-odd .lane-track{background-color:rgba(10,32,60,.25)}
+  .lane-row.lane-even .lane-track{background-color:rgba(7,22,42,.35)}
+
+  /* ---- 总览双行泳道 ---- */
+  .lane-group{display:flex}
+  .lane-head.ov-head{flex-direction:row;align-items:stretch;justify-content:flex-start;padding:0;background:transparent;gap:0}
+  .ov-main-cell{width:var(--laneMainW);flex:0 0 var(--laneMainW);height:100%;padding:0 9px 0 10px;display:flex;flex-direction:column;justify-content:center;gap:4px;background:var(--panel);border-right:1px solid var(--line);border-bottom:1px solid var(--line);min-width:0}
+  .lane-group.lane-even .ov-main-cell{background:#0a2544}
+  .ov-m-top{display:flex;align-items:center;gap:5px;min-width:0}
+  .ov-m-top b{font-size:12px;font-weight:600;color:#eaf6ff;white-space:nowrap}
+  .ov-code{font-size:10px;color:var(--sub);font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .ov-rate{margin-left:auto;font-size:10px;font-weight:650;font-variant-numeric:tabular-nums;padding:1px 5px;border-radius:4px;line-height:1.35;white-space:nowrap;flex:0 0 auto}
+  .ov-rate.is-ok{color:#7dffd0;background:rgba(30,224,138,.12);border:1px solid rgba(30,224,138,.3)}
+  .ov-rate.is-warn{color:#ffd479;background:rgba(255,176,46,.14);border:1px solid rgba(255,176,46,.45)}
+  .ov-rate.is-alert{color:#ff9b9b;background:rgba(255,91,91,.16);border:1px solid rgba(255,91,91,.5);box-shadow:0 0 8px rgba(255,91,91,.22)}
+  .ov-m-sub{font-size:9.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:13px}
+  .ov-sub-col{width:var(--laneSubW);flex:0 0 var(--laneSubW);display:flex;flex-direction:column}
+  .ov-sub-cell{display:flex;align-items:center;gap:3px;padding:0 8px;white-space:nowrap;font-variant-numeric:tabular-nums;overflow:hidden}
+  .ov-sub-cell.is-plan{background:#07182e;border-bottom:1px dashed rgba(80,150,220,.16)}
+  .lane-group.lane-even .ov-sub-cell.is-plan{background:#061020}
+  .ov-sub-cell.is-item{background:#051224;border-bottom:1px solid var(--line)}
+  .lane-group.lane-even .ov-sub-cell.is-item{background:#040d1e}
+  .ov-sk{font-size:9.5px;color:#9bb2c6;font-weight:500}
+  .ov-sub-cell.is-item .ov-sk{color:var(--dim)}
+  .ov-sv{font-size:9.5px;color:#cfe6ff;font-weight:600}
+  .ov-sub-cell.is-item .ov-sv{color:var(--sub);font-weight:500}
+  .ov-tracks{display:flex;flex-direction:column;flex:0 0 auto}
+  .ov-plan-track{border-bottom:1px dashed rgba(80,150,220,.16)}
+  .ov-item-track{border-bottom:1px solid var(--line)}
+  .lane-group.lane-odd .ov-plan-track{background-color:rgba(10,32,60,.25)}
+  .lane-group.lane-even .ov-plan-track{background-color:rgba(7,22,42,.35)}
+  .lane-group.lane-odd .ov-item-track{background-color:rgba(6,20,40,.4)}
+  .lane-group.lane-even .ov-item-track{background-color:rgba(4,15,31,.4)}
+  .lane-head{width:var(--laneW);flex:0 0 var(--laneW);position:sticky;left:0;z-index:9;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;justify-content:center;gap:4px;padding:0 9px 0 10px}
+  .lane-row.lane-even .lane-head{background:#0a2544}
+  .lane-row.lane-odd .lane-head{background:var(--panel)}
+  .ldot{width:8px;height:8px;border-radius:2px;flex:0 0 8px}
+  .lh-sub-row{display:flex;align-items:center;gap:6px;padding-left:13px;min-width:0}
+  .lh-beat{font-size:9.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .lh-cnt{margin-left:auto;font-size:9.5px;color:var(--sub);font-variant-numeric:tabular-nums;white-space:nowrap;flex:0 0 auto}
+  .lane-track{position:relative;flex:0 0 auto;overflow:hidden;background-image:linear-gradient(90deg, rgba(80,150,220,.05) 0 1px, transparent 1px),linear-gradient(90deg, rgba(80,150,220,.12) 0 1px, transparent 1px);background-size:var(--gridW) 100%, var(--gridW6) 100%}
+
+  /* ---- 计划块 ---- */
+  .block{position:absolute;top:7px;height:32px;border-radius:3px;overflow:hidden;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.07);transition:filter .1s, box-shadow .12s, transform .1s}
+  .block .segs{position:absolute;inset:0;display:flex}
+  .block .seg{height:100%}
+  .block .stripe{position:absolute;left:0;right:0;top:0;height:4px}
+  .block .modebar{position:absolute;left:0;right:0;bottom:0;height:4px;display:flex;box-shadow:0 -1px 3px rgba(0,0,0,.35)}
+  .blk-prog{position:absolute;left:0;top:0;bottom:0;pointer-events:none;background:linear-gradient(90deg, rgba(255,255,255,.34), rgba(255,255,255,.12));border-right:1.5px solid rgba(255,255,255,.92);box-shadow:2px 0 6px rgba(255,255,255,.25)}
+  .block:hover{filter:brightness(1.25);box-shadow:0 0 0 1px rgba(63,208,255,.75), 0 6px 16px rgba(0,0,0,.5);z-index:4}
+  .block.active,.block.hl{box-shadow:0 0 0 1.5px #ffd479, 0 6px 18px rgba(0,0,0,.55);z-index:4}
+  .block.wait{outline:1px dashed rgba(190,220,240,.7);outline-offset:-1px}
+  .block.ga{filter:grayscale(.92) brightness(.78)}
+  .block.ga:hover{filter:grayscale(0) brightness(1.12)}
+  .block.dim{opacity:.16;filter:saturate(.4)}
+  /* 连铸炉次 = 梯形炉体（上宽下窄），保留内部分段/进度条 */
+  .block.furnace{clip-path:none;border-radius:999px}
+  .blk-label{position:absolute;left:5px;top:50%;transform:translate(var(--dx,0px),-50%);font-size:10px;color:rgba(255,255,255,.92);white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.6);pointer-events:none;font-variant-numeric:tabular-nums}
+  .blk-label i{font-style:normal;opacity:.7;margin-left:4px}
+  /* 块内文案与偏差标识（作为 .block 子元素，天然在块内） */
+  .blk-inlabel{
+    position:absolute;left:5px;top:50%;transform:translateY(-50%);z-index:2;
+    font-size:10.5px;font-weight:700;color:#fff;white-space:nowrap;pointer-events:none;
+    text-shadow:0 1px 3px rgba(0,0,0,.95),0 0 2px rgba(0,0,0,.8);font-variant-numeric:tabular-nums;
+  }
+  .blk-inlabel i{font-style:normal;color:#fff;font-weight:600;margin-left:4px}
+  .blk-inlabel .pct{font-style:normal;margin-left:5px;padding:0 4px;border-radius:2px;background:rgba(8,24,44,.85);color:#bff0ff;font-weight:700}
+  .blk-inlabel .pct.run{background:rgba(60,38,6,.85);color:#ffe6ae}
+  .blk-dev{
+    position:absolute;right:2px;top:50%;transform:translateY(-50%);z-index:3;
+    display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;
+    border-radius:50%;pointer-events:none;border:none;
+    box-shadow:0 0 6px rgba(0,0,0,.5);
+  }
+  .blk-dev svg{width:10px;height:10px;display:block}
+  .blk-dev.is-warn,.blk-dev.is-alert{color:#fff;background:#e03434}
+
+  /* ---- 物料条 ---- */
+  .item{position:absolute;top:50%;transform:translateY(-50%);height:7px;border-radius:2px;cursor:pointer;transition:opacity .12s}
+  .item:hover{filter:brightness(1.5)}
+  .item.on{height:13px;box-shadow:0 0 0 1px #ffd479, 0 0 10px rgba(255,212,121,.6);z-index:6}
+  .item.dim{opacity:.18}
+  .item.adone{box-shadow:none}
+  .item.arun{box-shadow:0 0 0 1px rgba(255,194,71,.65)}
+  .item.afut{opacity:.9}
+
+  .now-line{position:absolute;top:0;bottom:0;width:2px;z-index:7;pointer-events:none;background:repeating-linear-gradient(180deg,#ff4d4f 0 6px,transparent 6px 12px)}
+  .now-line::before{content:'';position:absolute;top:-4px;left:-3px;width:8px;height:8px;border-radius:50%;background:#ff6b5b}
+  .now-flag{position:absolute;top:1px;left:5px;font-size:9px;color:#ffd0c8;white-space:nowrap;background:rgba(255,107,91,.16);border:1px solid rgba(255,107,91,.45);padding:1px 4px;border-radius:3px;font-variant-numeric:tabular-nums}
+
+  /* ---- 连线层 ---- */
+  .label-layer{position:absolute;inset:0;pointer-events:none;z-index:7}
+  .ov-lbl{position:absolute;transform:translateY(-50%);font-size:10px;color:rgba(255,255,255,.94);white-space:nowrap;text-shadow:0 1px 3px rgba(0,0,0,.85);font-variant-numeric:tabular-nums;pointer-events:none}
+  .ov-lbl i{font-style:normal;opacity:.72;margin-left:4px}
+  .link-layer{position:absolute;inset:0;pointer-events:none;z-index:8}
+  .link-layer svg{position:absolute;left:0;top:0;overflow:visible}
+  .lk{stroke:#ffd479;stroke-width:1.6;fill:none;opacity:.95}
+  .lk.slow{stroke-dasharray:5 4}
+  .lk-dot{fill:#ffd479}
+  .link-label{position:absolute;transform:translate(-50%,-50%);font-size:9px;color:#ffe6ae;white-space:nowrap;background:rgba(28,22,10,.92);border:1px solid rgba(255,212,121,.45);border-radius:3px;padding:1px 5px;font-variant-numeric:tabular-nums}
+
+  /* ---- 底栏 ---- */
+  .board-foot{flex:none;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:5px 12px;border-top:1px solid rgba(63,160,255,.2);background:rgba(8,26,48,.8);font-size:9.5px;color:var(--dim)}
+  .board-foot b{color:#9fc3e8;font-weight:500}
+  .foot-note{margin-left:auto;color:var(--dim)}
+
+  /* ---- 实绩 ---- */
+  .past-shade{position:absolute;top:42px;background:linear-gradient(180deg, rgba(30,224,138,.12), rgba(30,224,138,.04));border-right:1px dashed rgba(77,232,174,.55);pointer-events:none;z-index:1}
+  .act-layer{position:absolute;inset:0;pointer-events:none;z-index:5}
+  .act-bar{position:absolute;height:5px;border-radius:2px;overflow:hidden;background:rgba(255,255,255,.10);box-shadow:0 0 0 1px rgba(63,208,255,.2)}
+  .act-bar i{position:absolute;left:0;top:0;bottom:0;display:block;background:linear-gradient(90deg,#5d8ba8,#9fc8dd)}
+  .act-bar.done i{background:linear-gradient(90deg,#2f8f76,#53d8b0)}
+  .act-bar.late i{background:linear-gradient(90deg,#a8742f,#ffc247)}
+  .act-bar.run i{background:linear-gradient(90deg,#9aa6b2,#d6e4f0);box-shadow:0 0 8px rgba(198,208,218,.45)}
+  .act-bar.wait{background:rgba(255,255,255,.08);box-shadow:0 0 0 1px rgba(160,170,180,.55)}
+  .act-bar.wait i{background:repeating-linear-gradient(90deg,#8b959f 0 3px,transparent 3px 6px);width:100% !important}
+  .dev-alarm{position:absolute;display:inline-flex;align-items:center;gap:2px;height:14px;padding:0 4px;border-radius:3px;font-size:9px;font-weight:650;line-height:1;white-space:nowrap;pointer-events:auto;cursor:pointer;z-index:6;transition:transform .12s, filter .12s}
+  .dev-alarm svg{width:9px;height:9px;flex:0 0 9px;display:block}
+  .dev-alarm.is-warn{color:#ffe299;background:rgba(46,32,10,.94);border:1px solid rgba(232,163,61,.75);box-shadow:0 1px 4px rgba(0,0,0,.55), 0 0 6px rgba(232,163,61,.25)}
+  .dev-alarm.is-alert{color:#ffb0b0;background:rgba(52,14,16,.95);border:1px solid rgba(235,95,95,.82);box-shadow:0 1px 4px rgba(0,0,0,.55), 0 0 7px rgba(235,95,95,.32)}
+  .dev-alarm.compact{width:14px;height:14px;padding:0;justify-content:center;border-radius:50%;transform:translateX(-50%)}
+  .dev-alarm.compact svg{width:9px;height:9px}
+  .dev-alarm:hover{filter:brightness(1.22);z-index:8}
+  .ov-lbl .pct{font-style:normal;margin-left:5px;padding:0 3px;border-radius:2px;background:rgba(63,208,255,.22);color:#9ff0ff}
+  .ov-lbl .pct.run{background:rgba(255,212,121,.22);color:#ffdda0}
+  .lane-rate{margin-left:auto;font-size:10px;color:#7dffd0;font-variant-numeric:tabular-nums}
+
+  /* ---- 偏差滚动条 ---- */
+  .ticker{flex:none;display:flex;align-items:center;gap:0;height:26px;border-top:1px solid rgba(63,160,255,.18);background:rgba(6,20,40,.85);overflow:hidden}
+  .ticker .tk-tag{flex:0 0 auto;padding:0 12px;height:100%;display:flex;align-items:center;gap:6px;font-size:10px;color:#9ff0ff;background:linear-gradient(90deg,rgba(63,208,255,.18),rgba(63,208,255,.04));border-right:1px solid rgba(63,208,255,.25);white-space:nowrap}
+  .ticker .tk-tag b{color:#d9faff;font-weight:600}
+  .ticker .tk-wrap{flex:1;overflow:hidden;position:relative;height:100%}
+  .ticker .tk-track{position:absolute;left:0;top:0;height:100%;display:flex;align-items:center;white-space:nowrap;animation:tkScroll 70s linear infinite;will-change:transform}
+  .ticker:hover .tk-track{animation-play-state:paused}
+  @keyframes tkScroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+  .ticker .tk-item{font-size:10px;color:#93adc4;padding:0 16px;border-right:1px solid rgba(63,160,255,.12);font-variant-numeric:tabular-nums}
+  .ticker .tk-item i{font-style:normal;margin-right:6px;color:#5f8eab}
+  .ticker .tk-item b{color:#eaf6ff;font-weight:600}
+  .ticker .tk-item .neg{color:#ff8080}
+  .ticker .tk-item .pos{color:#5fd7b6}
+  .ticker .tk-item .warn{color:#ffd479}
+
+  /* ---- tooltip ---- */
+  .tip{position:fixed;z-index:60;pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .12s,transform .12s;background:#0a2748;border:1px solid rgba(63,160,255,.5);border-radius:6px;box-shadow:0 14px 34px rgba(0,0,0,.55);padding:9px 12px;min-width:190px;max-width:560px}
+  .tip.on{opacity:1;transform:translateY(0)}
+  .tip .t-h{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:650;color:#eaf6ff}
+  .tip .t-h .badge{font-size:9.5px;padding:1px 5px;border-radius:3px;background:rgba(63,208,255,.18);color:#9ff0ff;font-weight:500}
+  .tip .t-sub{margin-top:3px;font-size:10.5px;color:#8ea6bb;font-variant-numeric:tabular-nums}
+  .tip .t-row{display:flex;justify-content:flex-start;gap:9px;margin-top:0;font-size:10.5px;color:#b7cadb}
+  .tip .t-row span{color:#7993ab}
+  .tip .t-row .stt{color:color-mix(in srgb, var(--sc) 72%, #fff)}
+  .tip .t-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 28px;margin-top:6px}
+  .tip .t-row .red{color:#ff9b9b;font-weight:600}
+
+  /* ---- 详情抽屉 ---- */
+  .drawer-mask{display:none}   /* 不再使用蒙版：浮窗打开时甘特图仍可点击与横向滚动 */
+  .drawer{position:fixed;top:0;right:0;bottom:0;width:460px;z-index:70;background:linear-gradient(180deg, rgba(12,44,80,.98), rgba(6,20,40,.99));border-left:1px solid rgba(63,208,255,.4);box-shadow:-20px 0 50px rgba(0,0,0,.6), inset 1px 0 0 rgba(63,208,255,.12);transform:translateX(102%);transition:transform .26s cubic-bezier(.4,.9,.2,1);display:flex;flex-direction:column}
+  .drawer.open{transform:translateX(0)}
+  .dw-head{padding:13px 16px 11px;border-bottom:1px solid rgba(63,160,255,.25);position:relative;background:linear-gradient(90deg, rgba(28,100,190,.4), rgba(28,100,190,.05) 75%)}
+  .dw-head .kicker{font-size:10px;color:var(--cyan);letter-spacing:1.5px}
+  .dw-head h3{margin:5px 0 0;font-size:18px;font-weight:700;letter-spacing:.5px;color:#eaf6ff;text-shadow:0 0 12px rgba(63,208,255,.5)}
+  .dw-head .meta{margin-top:4px;font-size:10.5px;color:var(--sub);font-variant-numeric:tabular-nums}
+  .dw-close{position:absolute;top:13px;right:13px;width:26px;height:26px;border-radius:4px;border:1px solid rgba(63,160,255,.35);background:rgba(16,58,110,.5);color:#bfe0ff;cursor:pointer;font-size:13px}
+  .dw-close:hover{background:rgba(63,208,255,.25);color:#fff}
+  .dw-body{flex:1;overflow:auto;padding:12px 16px 24px}
+  .dw-body::-webkit-scrollbar{width:7px}
+  .dw-body::-webkit-scrollbar-thumb{background:rgba(63,160,255,.35);border-radius:4px}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:8px}
+  .stat{background:rgba(10,32,60,.65);border:1px solid rgba(63,160,255,.25);border-radius:4px;padding:6px 10px}
+  .stat.span2{grid-column:1 / -1}
+  .stat .sk{font-size:9.5px;color:var(--sub)}
+  .stat .sv{margin-top:2px;font-size:12.5px;color:#eaf6ff;font-variant-numeric:tabular-nums;font-weight:600;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .stat .sv .stt{font-size:11px;font-weight:600}
+  .sec-title{display:flex;align-items:center;justify-content:space-between;margin:12px 0 6px}
+  .sec-title b{font-size:12px;color:#cfe6ff;font-weight:600;position:relative;padding-left:10px}
+  .sec-title b::before{content:'';position:absolute;left:0;top:50%;transform:translateY(-50%);width:3px;height:12px;background:var(--cyan);box-shadow:0 0 6px var(--cyan)}
+  .sec-title span{font-size:10px;color:var(--dim);font-variant-numeric:tabular-nums}
+  table.dt{width:100%;border-collapse:collapse;font-size:10.5px;font-variant-numeric:tabular-nums}
+  table.dt th{text-align:left;padding:5px 5px;color:#8fb0cc;font-weight:600;font-size:9.5px;border-bottom:1px solid rgba(63,160,255,.3);position:sticky;top:0;background:#0c2c50;z-index:2}
+  table.dt td{padding:4px 5px;border-bottom:1px solid rgba(80,150,220,.12);color:#b7cadb;white-space:nowrap}
+  table.dt tr:hover td{background:rgba(63,160,255,.12)}
+  table.dt td .mix{color:#ffd479}
+  table.dt td .cm{display:inline-block;width:6px;height:6px;border-radius:2px;margin-right:5px;vertical-align:middle}
+  .dt-pager{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 2px;min-height:24px}
+  .dt-pager .dtp-info{font-size:10px;color:#7f9dba;font-variant-numeric:tabular-nums}
+  .dt-pager .dtp-btns{display:flex;align-items:center;gap:4px}
+  .dtp-btn{min-width:22px;height:22px;padding:0 5px;border-radius:4px;border:1px solid rgba(63,160,255,.35);background:rgba(16,58,110,.5);color:#bfe0ff;font-size:10.5px;cursor:pointer;font-variant-numeric:tabular-nums}
+  .dtp-btn:hover{background:rgba(63,208,255,.22);color:#fff}
+  .dtp-btn.on{background:rgba(63,208,255,.3);border-color:var(--cyan);color:#fff;font-weight:700}
+  .dtp-btn.dis{opacity:.35;pointer-events:none}
+  .dtp-gap{color:#5b7693;font-size:10.5px;padding:0 1px}
+  .route{display:flex;flex-direction:column;gap:0;margin-top:6px}
+  .route-row{display:grid;grid-template-columns:56px 1fr;gap:8px}
+  .route-l{font-size:10.5px;color:var(--sub);padding-top:9px}
+  .rnode{background:rgba(10,32,60,.65);border:1px solid rgba(63,160,255,.22);border-left:3px solid var(--nc,#4f8ff7);border-radius:4px;padding:7px 10px}
+  .rnode .rn-t{display:flex;justify-content:space-between;align-items:baseline}
+  .rnode .rn-t b{font-size:12px;color:#eaf6ff;font-weight:600}
+  .rnode .rn-t span{font-size:10px;color:var(--sub);font-variant-numeric:tabular-nums}
+  .rnode .rn-s{margin-top:2px;font-size:10px;color:var(--dim);font-variant-numeric:tabular-nums}
+  .rwait{display:flex;align-items:center;gap:6px;padding:5px 0 5px 20px;font-size:10.5px;color:#ffd479;font-variant-numeric:tabular-nums}
+  .rwait::before{content:'';width:1px;height:16px;background:rgba(63,160,255,.3);margin-left:-9px}
+
+  @media (max-width:1360px){ .kpis{grid-template-columns:1fr} }
+  @media (max-width:1200px){
+    .stats-row{grid-template-columns:1fr}
+    .hs-body{flex-direction:column}
+    .wip-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .drawer{width:min(460px,94vw)}
+  }
+  @media (max-width:900px){
+    .kpi-cards.c5{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .kpi-cards.c3{grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
+</style>
+</head>
+<body>
+
+<!-- 顶部标题栏 -->
+<div class="screen-head">
+  <div class="head-left">
+    <span class="mark"><i></i><i></i><i></i></span>
+    <div class="seg" id="pastSeg">
+      <div class="lab">过去时间范围</div>
+      <button data-past="8">8h</button>
+      <button data-past="12" class="on">12h</button>
+      <button data-past="24">24h</button>
+      <button data-past="48">48h</button>
+    </div>
+  </div>
+  <div class="title-wrap"><div class="title-bg"></div><div class="screen-title">全流程工序作业计划甘特图</div></div>
+  <div class="head-right">
+    <div class="clock"><span class="pulse"></span><span id="liveClock">--:--:--</span></div>
+  </div>
+</div>
+
+<div class="app">
+  <section class="kpis" id="kpis"></section>
+  <div class="stats-row">
+    <section class="wip card" id="wip"></section>
+    <section class="heatstat card">
+      <div class="hs-title"><i style="background:#b46937;color:#b46937"></i>热轧装炉结构</div>
+      <div class="hs-body">
+        <div class="hs-items" id="hsItems"></div>
+      </div>
+    </section>
+  </div>
+
+  <section class="board card">
+    <div class="board-head">
+      <div class="bh-left">
+        <h2 id="boardTitle">作业计划甘特图</h2>
+        <div class="seg" id="modeSeg">
+          <div class="lab">视图</div>
+          <button data-mode="overview" class="on">总览</button>
+          <button data-mode="plan">计划单元</button>
+          <button data-mode="item">单物料</button>
+        </div>
+        <div class="legend" id="legend"></div>
+      </div>
+      <div class="bh-right">
+        <div class="seg small" id="gridSeg">
+          <div class="lab">网格</div>
+          <button data-grid="5">5m</button>
+          <button data-grid="10">10m</button>
+          <button data-grid="20">20m</button>
+          <button data-grid="30">30m</button>
+          <button data-grid="60" class="on">60m</button>
+        </div>
+        <div class="link-switch"><span>连线</span>
+          <label class="switch"><input type="checkbox" id="swLink" checked><span class="sl"></span></label>
+        </div>
+        <button class="btn" id="btnNow">定位当前时间</button>
+        <button class="btn" id="btnReset">重置视图</button>
+      </div>
+    </div>
+
+    <div class="scroll" id="scroll">
+      <div class="canvas" id="canvas">
+        <div class="axis-row">
+          <div class="axis-corner" id="axisCorner">
+            <div class="ac1">工序 / 产线</div>
+          </div>
+          <div class="axis-track" id="axisTrack"></div>
+        </div>
+        <div class="past-shade" id="pastShade"></div>
+        <div class="lanes" id="lanes"></div>
+        <div class="act-layer" id="actLayer"></div>
+        <div class="label-layer" id="labelLayer"></div>
+        <div class="link-layer" id="linkLayer"></div>
+      </div>
+    </div>
+
+  </section>
+</div>
+
+<div class="tip" id="tip"></div>
+
+<div class="drawer-mask" id="drawerMask" onclick="closeDrawer()"></div>
+<div class="drawer" id="drawer">
+  <div class="dw-head" id="dwHead"></div>
+  <div class="dw-body" id="dwBody"></div>
+</div>
+
+<script>
+/* ==================== 基础 ==================== */
+const el = id => document.getElementById(id);
+const pad = n => String(n).padStart(2, '0');
+const pad3 = n => String(n).padStart(3, '0');
+const LANE_W_SINGLE = 168;   // 与总览视图的工序/产线列同宽
+const LANE_W_OV = 264;
+let LANE_W = LANE_W_OV;
+const AXIS_H = 42;
+let PLAN_ROW_H = 46;
+let ITEM_ROW_H = 58;
+let OV_PLAN_H = 46;
+let OV_ITEM_H = 28;
+const OV_GROUP_H = OV_PLAN_H + OV_ITEM_H;
+let ROW_H = PLAN_ROW_H;
+
+let _seed = 20261128;
+function rnd(){ _seed = (_seed * 1103515245 + 12345) & 0x7fffffff; return _seed / 0x7fffffff; }
+function pick(a){ return a[Math.floor(rnd() * a.length)]; }
+function ri(a, b){ return a + Math.floor(rnd() * (b - a + 1)); }
+
+/* ==================== 参数 ==================== */
+let SPAN = 48 * 60;   // 可视跨度 = 复盘过去时长 + 固定 36h 未来计划
+const CC_CYCLE = 30, CC_SLABS = 8, CC_SLOT = CC_CYCLE / CC_SLABS;  // 3.75 min/支
+const HSM_CYCLE = 3, HSM_CAMP = 150, HSM_GAP = 25, HSM_START = 360;
+const PCM_CYCLE = 3, PCM_CAMP = 150, PCM_GAP = 15, PCM_START = 480;
+const DOWN_CYCLE = 3;
+
+const DHCR_LIMIT = 75;    // ≤75min 直装
+const HCR_LIMIT = 600;    // ≤10h 热装
+const MODE_COLOR = { DHCR:'#4ec98a', HCR:'#b46937', CCR:'#7c8ea6' };
+const MODE_NAME  = { DHCR:'直装', HCR:'热装', CCR:'冷装' };
+
+const NOW0 = new Date();
+/* 复盘时长选择器（4h/12h/24h/48h）：数据起点 = 现在前推 PAST_H 小时，
+   因此时间轴整体随选择动态平移，实绩区恰好覆盖所选的过去时长 */
+let PAST_H = 12;
+const PAST_ANCHOR_H = 12;  // 数据生成锚点：计划数据始终生成 12h 历史 + 后续计划
+let START = new Date(NOW0);
+let FUTURE_HORIZON = 0;    // 最晚计划块距"现在"的分钟数（首帧计算，不随窗口变化）
+let dispDelta = 0;         // 当前显示相对生成锚点的平移（分钟）
+function setStartAnchor(){
+  START = new Date(NOW0);
+  START.setMinutes(0, 0, 0);
+  START.setHours(START.getHours() - PAST_H);
+  if (FUTURE_HORIZON) SPAN = PAST_H * 60 + FUTURE_HORIZON + 40;
+}
+/* 应用复盘窗口：时间轴左端 = 现在前推 PAST_H，块坐标整体平移，历史深度保持生成锚点内容 */
+function applyPastWindow(){
+  const target = (PAST_H - PAST_ANCHOR_H) * 60;
+  reanchorTimes(target - dispDelta);
+  dispDelta = target;
+  setStartAnchor();
+}
+PAST_H = PAST_ANCHOR_H; setStartAnchor(); PAST_H = 12;
+
+/* 切换复盘时长时，所有计划/物料时间整体平移 delta 分钟，保持与"现在"的相对关系 */
+function reanchorTimes(delta){
+  if (!delta) return;
+  Object.values(BLOCK_MAP).forEach(b => { b.start += delta; });
+  Object.values(ITEMS).forEach(arr => arr.forEach(it => { it.start += delta; }));
+  Object.values(CHAIN_MAP).forEach(c => {
+    c.ccStart += delta; c.ccEnd += delta;
+    if (c.hsm){ c.hsm.start += delta; c.hsm.end += delta; }
+    if (c.pcm){ c.pcm.start += delta; c.pcm.end += delta; }
+    if (c.down){ c.down.start += delta; c.down.end += delta; }
+  });
+  if (typeof hsmCamps !== 'undefined') hsmCamps.forEach(c => { c.start += delta; });
+}
+/* 实绩统计窗口起点：起点即轴左端 0 */
+const pastWinStart = () => 0;
+
+const tAt = min => new Date(START.getTime() + min * 60000);
+const hhmm = min => { const d = tAt(min); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+const mdhm = min => { const d = tAt(min); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + hhmm(min); };
+const calcW = (th, wd, len) => (th / 1000) * (wd / 1000) * len * 7.85;
+function gapTxt(min){
+  if (min < 0) min = 0;
+  if (min < 1) return '同步';
+  if (min < 60) return '+' + Math.round(min) + 'm';
+  const h = Math.floor(min / 60), m = Math.round(min % 60);
+  return '+' + h + 'h' + (m ? m + 'm' : '');
+}
+
+/* ==================== 钢种 ==================== */
+const CATS = [
+  { name:'普碳结构钢', h:214, grades:['Q235B','Q355B','Q345B'], w:0.20 },
+  { name:'冷轧基料',   h:160, grades:['SPHC','SPHD','SPCC'],    w:0.22 },
+  { name:'深冲/IF钢',  h:36,  grades:['DC01','DC03','DC04','IF-1'], w:0.15 },
+  { name:'高强钢',     h:5,   grades:['HC340LA','HC420LA','DP600'], w:0.12 },
+  { name:'镀锌基料',   h:190, grades:['DX51D+Z','DX52D+Z','S280GD+Z'], w:0.18 },
+  { name:'退火基料',   h:230, grades:['DC05-AK','St12','DC01-AK'], w:0.13 }
+];
+const CATMAP = {}; CATS.forEach(c => CATMAP[c.name] = c);
+const fillOf = (cat, l) => `hsl(${CATMAP[cat].h} ${l || 30}% 26%)`;
+function pickCat(){
+  let r = rnd(), acc = 0;
+  for (const c of CATS){ acc += c.w; if (r <= acc) return c; }
+  return CATS[0];
+}
+
+/* ==================== 泳道 ==================== */
+const LANES = [
+  { key:'cc1',  name:'连铸', code:'CC-1',  color:'#4f8ff7', sub:'30min/炉 · 8支/炉',     unitKind:'炉次', matKind:'铸坯',   matUnit:'支', hist48h:98 },
+  { key:'cc2',  name:'连铸', code:'CC-2',  color:'#63a0f7', sub:'30min/炉 · 8支/炉',     unitKind:'炉次', matKind:'铸坯',   matUnit:'支', hist48h:96 },
+  { key:'cc3',  name:'连铸', code:'CC-3',  color:'#7fb2f7', sub:'30min/炉 · 8支/炉',     unitKind:'炉次', matKind:'铸坯',   matUnit:'支', hist48h:93 },
+  { key:'hsm',  name:'热轧', code:'HSM-1', color:'#e3a53c', sub:'150支/辊期 · 3min/支',  unitKind:'辊期', matKind:'板坯',   matUnit:'支', hist48h:95 },
+  { key:'pcm',  name:'酸轧', code:'PCM-1', color:'#34b58c', sub:'150卷/辊期 · 3min/卷',  unitKind:'辊期', matKind:'热卷',   matUnit:'卷', hist48h:97 },
+  { key:'cgl1', name:'镀锌', code:'CGL-1', color:'#35c2dc', sub:'3min/卷 · 连续镀锌',    unitKind:'批次', matKind:'成品卷', matUnit:'卷', hist48h:99 },
+  { key:'cgl2', name:'镀锌', code:'CGL-2', color:'#7ad3e6', sub:'3min/卷 · 连续镀锌',    unitKind:'批次', matKind:'成品卷', matUnit:'卷', hist48h:96 },
+  { key:'cgl3', name:'镀锌', code:'CGL-3', color:'#15869c', sub:'3min/卷 · 连续镀锌',    unitKind:'批次', matKind:'成品卷', matUnit:'卷', hist48h:91 },
+  { key:'cal',  name:'连退', code:'CAL-1', color:'#a7b4d4', sub:'3min/卷 · 连续退火',    unitKind:'批次', matKind:'成品卷', matUnit:'卷', hist48h:98 }
+];
+const LANE_MAP = {}; LANES.forEach((l, i) => { LANE_MAP[l.key] = Object.assign({ idx:i }, l); });
+
+/* ==================== 数据构造 ==================== */
+const DATA = {};      // 计划视图：每工序的块
+const ITEMS = {};     // 物料视图：每工序的物料条
+LANES.forEach(l => { DATA[l.key] = []; ITEMS[l.key] = []; });
+const BLOCK_MAP = {};
+const CHAIN_MAP = {};
+let bid = 0, slabSeq = 0;
+
+/* ---- 1. 连铸 3 台 ---- */
+const CC_PLAN = [
+  { key:'cc1', startH:0,  heats:32 },
+  { key:'cc2', startH:4,  heats:32 },
+  { key:'cc3', startH:8,  heats:32 }
+];
+const slabs = [];
+
+CC_PLAN.forEach((cp, mi) => {
+  const lane = LANE_MAP[cp.key];
+  let t = cp.startH * 60;
+  for (let i = 0; i < cp.heats; i++){
+    if (i > 0 && i % 8 === 0) t += 15;           // 中间包更换
+    const mixed = (i % 6 === 5);
+    const cA = pickCat();
+    const cB = mixed ? pickCat() : null;
+    const gA = pick(cA.grades);
+    const gB = cB ? pick(cB.grades) : null;
+    const heatNo = lane.code + '-L' + pad(i + 1);
+    const items = [], segs = [];
+    for (let k = 0; k < CC_SLABS; k++){
+      const isB = mixed && k >= 6;
+      const cat = isB ? cB.name : cA.name;
+      const grade = isB ? gB : gA;
+      const wd = pick([1000,1050,1150,1200,1250,1300,1350,1500,1550]);
+      const len = ri(8, 11);
+      slabSeq++;
+      const s = {
+        id:'S' + pad3(slabSeq), machine:lane.code, heatNo, cat, grade,
+        th:200, wd, len, wt:calcW(200, wd, len),
+        heatStart:t, k,
+        ccStart:t + k * CC_SLOT,
+        ccEnd:t + (k + 1) * CC_SLOT,
+        mixed, heatIdx:i
+      };
+      items.push(s); slabs.push(s);
+      CHAIN_MAP[s.id] = s;
+    }
+    if (mixed){ segs.push({ n:6, cat:cA.name }, { n:2, cat:cB.name }); }
+    else { segs.push({ n:8, cat:cA.name }); }
+    regBlock({
+      kind:'heat', line:cp.key, no:heatNo, start:t, dur:CC_CYCLE,
+      cat:cA.name, cats: mixed ? [cA.name, cB.name] : [cA.name],
+      items, segs, mixed, unitCycle:CC_SLOT
+    });
+    t += CC_CYCLE;
+  }
+});
+
+/* ---- 2. 热轧：按辊期目标滞后取料 → 直装 / 热装 / 冷装混合 ---- */
+const LAG_SEQ = [30, 60, 240, 420, 900, 1800];   // 各辊期目标「铸完→装炉」滞后(min)
+const hsmCamps = [];
+{
+  const sorted = slabs.slice().sort((a, b) => a.ccEnd - b.ccEnd);
+  let hsT = HSM_START, seq = 0;
+  let consumed = 0;
+  while (consumed < slabs.length){
+    const n = Math.min(HSM_CAMP, slabs.length - consumed);
+    const lag = LAG_SEQ[Math.min(seq, LAG_SEQ.length - 1)];
+    const items = [];
+    for (let k = 0; k < n; k++){
+      const takeT = hsT + k * HSM_CYCLE;
+      const target = takeT - lag;
+      let idx = -1, lo = 0, hi = sorted.length - 1;
+      while (lo <= hi){
+        const m = (lo + hi) >> 1;
+        if (sorted[m].ccEnd <= target){ idx = m; lo = m + 1; } else hi = m - 1;
+      }
+      // 取「最接近目标滞后时刻」的可用坯（不取未来坯）
+      let take = -1;
+      if (idx >= 0) take = idx;
+      if (idx + 1 < sorted.length && sorted[idx + 1].ccEnd <= takeT){
+        if (take < 0 || Math.abs(sorted[idx + 1].ccEnd - target) < Math.abs(sorted[take].ccEnd - target)) take = idx + 1;
+      }
+      if (take < 0) take = 0;                     // 全为未来坯时兜底
+      const s = sorted.splice(take, 1)[0];
+      const dt = takeT - s.ccEnd;
+      s.mode = dt <= DHCR_LIMIT ? 'DHCR' : (dt <= HCR_LIMIT ? 'HCR' : 'CCR');
+      const th = pick([2.0,2.2,2.5,2.8,3.0,3.5]);
+      const len = ri(700, 1100);
+      s.coil = { id:'H' + pad3(consumed + k + 1), th, len, wt:calcW(th, s.wd, len) };
+      s.hsm = { campNo:'R-' + pad(seq + 1), start:takeT, end:takeT + HSM_CYCLE, gap:dt };
+      items.push(s);
+    }
+    const dur = n * HSM_CYCLE;
+    hsmCamps.push({ no:'R-' + pad(seq + 1), start:hsT, dur, items });
+    regBlock({
+      kind:'camp', line:'hsm', no:'R-' + pad(seq + 1), start:hsT, dur,
+      cat:items[0].cat, cats:items.map(i => i.cat).filter((v, i2, a) => a.indexOf(v) === i2),
+      items, unitCycle:HSM_CYCLE, withMode:true
+    });
+    seq++;
+    consumed += n;
+    hsT += dur + HSM_GAP;
+  }
+}
+
+/* ---- 3. 酸轧 ---- */
+{
+  const seqChains = slabs.slice().sort((a, b) => a.hsm.end - b.hsm.end);
+  let ps = PCM_START, seq = 0, cur = 0;
+  while (cur < seqChains.length){
+    const n = Math.min(PCM_CAMP, seqChains.length - cur);
+    const items = seqChains.slice(cur, cur + n);
+    items.forEach((s, k) => {
+      const st = ps + k * PCM_CYCLE;
+      s.pcm = { campNo:'P-' + pad(seq + 1), start:st, end:st + PCM_CYCLE };
+      s.roll = { id:'C' + pad3(cur + k + 1), th:pick([0.35,0.4,0.45,0.5,0.6,0.8,1.0,1.2]), len:ri(1400,3200) };
+      s.roll.wt = calcW(s.roll.th, s.wd, s.roll.len);
+    });
+    regBlock({
+      kind:'camp', line:'pcm', no:'P-' + pad(seq + 1), start:ps, dur:n * PCM_CYCLE,
+      cat:items[0].cat, cats:items.map(i => i.cat).filter((v, i2, a) => a.indexOf(v) === i2),
+      items, unitCycle:PCM_CYCLE
+    });
+    cur += n; seq++;
+    ps += n * PCM_CYCLE + PCM_GAP;
+  }
+}
+
+/* ---- 4. 下游：镀锌 3 线 + 连退 1 线 ---- */
+const DOWN_LINES = [
+  { key:'cgl1', pool:[] }, { key:'cgl2', pool:[] }, { key:'cgl3', pool:[] }, { key:'cal', pool:[] }
+];
+slabs.slice().sort((a, b) => a.pcm.end - b.pcm.end).forEach(s => {
+  const isGalv = ['镀锌基料', '冷轧基料', '高强钢'].includes(s.cat);
+  if (isGalv){
+    const i = s.heatIdx % 3;
+    DOWN_LINES[i].pool.push(s);
+  } else {
+    DOWN_LINES[3].pool.push(s);
+  }
+});
+
+DOWN_LINES.forEach(dl => {
+  const pool = dl.pool;
+  if (!pool.length) return;
+  const per = Math.ceil(pool.length / 8);
+  let lastEnd = 0, bIdx = 0;
+  for (let i = 0; i < pool.length; i += per){
+    const chunk = pool.slice(i, i + per);
+    const earliest = Math.max(...chunk.map(c => c.pcm.end)) + 100;
+    let st = Math.max(earliest, lastEnd + (bIdx === 0 ? 0 : ri(110, 260)));
+    if (st > SPAN - chunk.length * DOWN_CYCLE - 10) st = Math.max(earliest, lastEnd + 20);
+    bIdx++;
+    const no = dl.key.slice(0, 2).toUpperCase() + '-' + pad(bIdx);
+    chunk.forEach((s, k) => {
+      const ss = st + k * DOWN_CYCLE;
+      s.down = { line:dl.key, blockNo:no, start:ss, end:ss + DOWN_CYCLE, gap:ss - s.pcm.end };
+    });
+    const dur = chunk.length * DOWN_CYCLE;
+    regBlock({
+      kind:'batch', line:dl.key, no, start:st, dur,
+      cat:chunk[0].cat, cats:chunk.map(c => c.cat).filter((v, i2, a) => a.indexOf(v) === i2),
+      items:chunk, unitCycle:DOWN_CYCLE
+    });
+    lastEnd = st + dur;
+  }
+});
+
+function regBlock(b){
+  b.id = 'b' + (++bid);
+  DATA[b.line].push(b);
+  BLOCK_MAP[b.id] = b;
+}
+
+/* ---- 物料条索引 ---- */
+slabs.forEach(s => {
+  ITEMS[s.machine === 'CC-1' ? 'cc1' : (s.machine === 'CC-2' ? 'cc2' : 'cc3')].push({
+    chain:s, start:s.ccStart, dur:s.ccEnd - s.ccStart, cat:s.cat
+  });
+  ITEMS.hsm.push({ chain:s, start:s.hsm.start, dur:HSM_CYCLE, cat:s.cat });
+  ITEMS.pcm.push({ chain:s, start:s.pcm.start, dur:PCM_CYCLE, cat:s.cat });
+  if (s.down) ITEMS[s.down.line].push({ chain:s, start:s.down.start, dur:DOWN_CYCLE, cat:s.cat });
+});
+
+/* ---- 装炉方式统计 ---- */
+const MODE_STAT = { DHCR:0, HCR:0, CCR:0 };
+let MODE_DAY = { DHCR:0, HCR:0, CCR:0, tot:0 };   // 当日实绩（今日已入炉）装炉方式分布，renderKPI 时刷新
+slabs.forEach(s => { if (s.mode) MODE_STAT[s.mode]++; });
+
+/* ==================== 实绩（Actual） ==================== */
+const ACT = { nowMin:0, planQ:0, outQ:0, done:0, running:0, wait:0, byLane:{}, items:[] };
+let ACT_SEED = null;   // 首次调用前的随机序列快照，保证切换复盘时长后重算结果稳定
+
+/* 「生产中」里程碑定义（重新定义，与是否有产出不挂钩）：
+   - 连铸炉次：转炉已开始生产（首支开浇，即块实际开工 actStart）即进行中
+   - 热轧辊期：板坯已入炉（首支装炉，即块实际开工 actStart）即进行中
+   - 酸轧 / 镀锌 / 连退：首卷已上料（即块实际开工 actStart）即进行中
+   actStart 一旦越过当前时刻即置 running，哪怕此刻实绩产出仍为 0（刚开浇 / 刚入炉 / 刚上料）也算生产中，
+   不再以「是否已有部分产出」作为生产中的判据。 */
+function buildActuals(){
+  if (ACT_SEED != null) _seed = ACT_SEED;
+  const nowMin = (Date.now() - START.getTime()) / 60000;
+  ACT.nowMin = nowMin;
+  /* 当日窗口：今日 0 点 ~ 现在（产线列完成率按此区间统计） */
+  const dayAnchor = new Date(START.getTime() + nowMin * 60000);
+  dayAnchor.setHours(0, 0, 0, 0);
+  const dayStartMin = (dayAnchor.getTime() - START.getTime()) / 60000;
+  const dayClip = (x0, x1) => Math.max(0, Math.min(x1, nowMin) - Math.max(x0, dayStartMin));
+  let planQ = 0, outQ = 0, done = 0, running = 0, wait = 0, expectQ = 0, tdevSum = 0, started = 0;
+  ACT.byLane = {};
+  LANES.forEach(l => ACT.byLane[l.key] = { plan:0, expect:0, out:0, dayExp:0, dayOut:0, done:0, run:0, wait:0, late:0, blocks:0, rateDay:l.hist48h, statusDay:'ok', tipDay:'' });
+
+  Object.values(BLOCK_MAP).forEach(b => {
+    const plan = b.items.length;
+    const L = ACT.byLane[b.line];
+    planQ += plan; L.plan += plan; L.blocks++;
+    const exp = plan * Math.max(0, Math.min(1, (nowMin - b.start) / b.dur));
+    expectQ += exp; L.expect += exp;   // 按计划，此刻应完成量
+    /* 当日应完成：块计划区间与 [今日0点, 现在] 的交集，按计划时长线性折算 */
+    L.dayExp += plan * Math.max(0, Math.min(1, dayClip(b.start, b.start + b.dur) / b.dur));
+
+    let actStart;
+    if (b.start >= nowMin){
+      /* 未来单元：计划开工距现在不足 24 分钟的，按里程碑口径有部分已提前开浇/入炉/上料 → 进行中 */
+      if (b.start - nowMin < 24 && rnd() > 0.38){
+        actStart = Math.max(0, nowMin - 2 - rnd() * 18);
+      } else {
+        b.act = { state:'future', plan, out:0, rate:0, start:b.start, end:b.start + b.dur, tdev:0, qdev:0 };
+        return;
+      }
+    } else {
+      const r = rnd();
+      let drift = r * 16 - 7;                     // -7 ~ +9 min 常态漂移
+      if (r > 0.90) drift += 38 + rnd() * 55;     // 约一成迟开工
+      actStart = Math.max(0, b.start + drift);
+    }
+    const actDur = Math.max(6, b.dur * (1 + rnd() * 0.16 - 0.04));
+    let actEnd = actStart + actDur;
+    /* 刚完工不久的单元：多数产线此刻仍在延续生产，转为「进行中」，让现在线附近有更多在制单元 */
+    if (actEnd <= nowMin && nowMin - actEnd < 32 && rnd() > 0.32) actEnd = nowMin + 4 + rnd() * 24;
+
+    /* 生产中判定以里程碑 actStart（开浇 / 入炉 / 上料）为界：actStart 已过且未完工即 running，
+       产出量 out 只作为完成率展示，不参与是否为生产中的判断 */
+    let st = 'done', out = 0;
+    if (actStart >= nowMin){ st = 'wait'; out = 0; }
+    else if (actEnd <= nowMin){ out = Math.round(plan * (0.94 + rnd() * 0.06)); }
+    else { st = 'running'; out = Math.round(plan * Math.min(1, (nowMin - actStart) / actDur) * 0.97); }
+
+    b.act = { state: st, start:actStart, end:actEnd, dur:actDur, out, plan,
+              rate: plan ? out / plan : 0, tdev: actEnd - (b.start + b.dur), qdev: out - plan };
+
+    /* 当日实际完成：实绩产出按与当日窗口的交集折算 */
+    const aEndX = Math.max(actEnd, actStart + 1);
+    L.dayOut += out * (dayClip(actStart, aEndX) / (aEndX - actStart));
+
+    outQ += out; L.out += out;
+    tdevSum += b.act.tdev; started++;
+    if (b.act.tdev > 15 || b.act.qdev <= -2) L.late++;
+    if (st === 'done'){ done++; L.done++; }
+    else if (st === 'running'){ running++; L.run++; }
+    else { wait++; L.wait++; }
+  });
+
+  /* 各产线「当日完成率」及状态（正常 / 滞后 / 异常）：当日实际完成 ÷ 当日应完成 */
+  LANES.forEach(l => {
+    const L = ACT.byLane[l.key];
+    let pct;
+    if (L.dayExp >= 3){
+      pct = (L.dayOut / L.dayExp) * 100;
+      // 当日在产单元偏少时，实绩段达成率仍掺入历史基线，避免单块未开工把整条线拉成极端值
+      if (L.blocks <= 6) pct = pct * 0.6 + l.hist48h * 0.4;
+    } else {
+      pct = l.hist48h;   // 当日暂无排产计划：回退到该产线历史基线
+    }
+    pct = Math.max(0, Math.min(100, Math.round(pct)));
+    L.rateDay = pct;
+    /* 颜色规则：当日完成率 100% 显示绿色，未达 100% 一律黄色 */
+    L.statusDay = pct >= 100 ? 'ok' : 'warn';
+    const issues = [];
+    if (L.wait > 0) issues.push(`迟未开工 ${L.wait} 个`);
+    if (L.late > 0) issues.push(`滞后/欠产 ${L.late} 个`);
+    const tag = L.statusDay === 'alert' ? '异常/滞后提醒' : (L.statusDay === 'warn' ? '轻度滞后' : '运行正常');
+    L.tipDay = `${l.name} ${l.code} · 当日完成率 ${pct}%（今日应产 ${L.dayExp.toFixed(0)} / 实产 ${L.dayOut.toFixed(0)} · ${tag}${issues.length ? ' · ' + issues.join('、') : ''}）`;
+  });
+
+  ACT.planQ = planQ; ACT.outQ = outQ; ACT.expectQ = Math.round(expectQ);
+  ACT.done = done; ACT.running = running; ACT.wait = wait;
+  ACT.tdevAvg = started ? tdevSum / started : 0;
+
+  /* 偏差明细（供底部滚动条使用） */
+  ACT.items = [];
+  Object.values(BLOCK_MAP).forEach(b => {
+    const a = b.act;
+    if (!a || a.state === 'future') return;
+    const notable = Math.abs(a.tdev) > 12 || a.qdev <= -2 || a.state !== 'done';
+    if (notable) ACT.items.push(b);
+  });
+  ACT.items.sort((x, y) => Math.abs(y.act.tdev) - Math.abs(x.act.tdev));
+}
+
+/* ==================== 状态 ==================== */
+const state = {
+  mode:'overview',       // overview | plan | item
+  cellPx:34,             // 单元格固定像素宽（缩放只改这个）
+  pxMin:34/60,           // 派生：每分钟像素 = cellPx / grid
+  grid:60,               // 每格代表多少分钟
+  link:true,
+  filter:new Set(),
+  mixOnly:false,
+  selBlock:null,
+  selChain:null,
+  drag:null, moved:false
+};
+// 单元格宽度档位（缩放按钮调整的是"一格多少像素"，不是每分钟像素）
+const CELL_STEPS = [16, 24, 34, 48, 68];
+function syncPx(){ state.pxMin = state.cellPx / state.grid; }
+function laneStride(){
+  if (state.mode === 'overview') return OV_PLAN_H + OV_ITEM_H;
+  return state.mode === 'plan' ? PLAN_ROW_H : ITEM_ROW_H;
+}
+/* 行高自适应：按甘特区可视高度铺满 9 条泳道，页面本身不滚动 */
+function fitRows(){
+  const avail = el('scroll').clientHeight || 620;
+  const bodyH = Math.max(30, Math.floor((avail - 42 - 2) / LANES.length));
+  if (state.mode === 'overview'){
+    OV_PLAN_H = Math.max(30, Math.round(bodyH * 0.62));
+    OV_ITEM_H = Math.max(16, bodyH - OV_PLAN_H);
+  } else if (state.mode === 'plan'){
+    PLAN_ROW_H = bodyH; ROW_H = bodyH;
+  } else {
+    ITEM_ROW_H = bodyH; ROW_H = bodyH;
+  }
+}
+function totalLanesHeight(){ return LANES.length * laneStride(); }
+function laneTopY(laneKey){ return AXIS_H + LANE_MAP[laneKey].idx * laneStride(); }
+function planRowTopY(laneKey){ return laneTopY(laneKey); }
+function planRowCenterY(laneKey){
+  return planRowTopY(laneKey) + (state.mode === 'overview' ? OV_PLAN_H : PLAN_ROW_H) / 2;
+}
+function itemRowCenterY(laneKey){
+  if (state.mode === 'overview') return laneTopY(laneKey) + OV_PLAN_H + OV_ITEM_H / 2;
+  return laneTopY(laneKey) + ITEM_ROW_H / 2;
+}
+
+/* ==================== 渲染：轴 ==================== */
+function renderAxis(W){
+  const grid = state.grid;
+  const gridW = grid * state.pxMin;
+  let step = grid, k = 1;
+  const mult = [1,2,3,4,6,8,12,24];
+  if (gridW * 1 < 42){
+    const m = mult.find(v => gridW * v >= 42) || 24;
+    k = m; step = grid * m;
+  }
+  let html = '';
+  for (let m = 0; m <= SPAN; m += step){
+    if (m % grid !== 0) continue;
+    const d = tAt(m);
+    const isDay = d.getHours() === 0 && d.getMinutes() === 0;
+    const isHour = d.getMinutes() === 0;
+    const cls = 'tick' + (isHour ? ' major' : '') + (isDay ? ' day' : '');
+    const label = isDay ? ((d.getMonth() + 1) + '/' + d.getDate())
+                        : (grid <= 30 ? pad(d.getHours()) + ':' + pad(d.getMinutes()) : pad(d.getHours()) + ':00');
+    html += `<div class="${cls}" style="left:${(m * state.pxMin).toFixed(2)}px"><span class="tk-label">${label}</span></div>`;
+  }
+  const at = el('axisTrack');
+  at.style.width = W + 'px';
+  let past = '';
+  if (ACT && ACT.nowMin > 0 && ACT.nowMin <= SPAN){
+    const ws = pastWinStart();
+    past = `<div class="axis-past" style="left:${Math.round(ws * state.pxMin)}px;width:${Math.round((ACT.nowMin - ws) * state.pxMin)}px"><em>实绩区</em></div>`;
+  }
+  at.innerHTML = past + html;
+}
+
+/* ==================== 渲染：计划块 ==================== */
+function modeBarHTML(b){
+  if (!b.withMode) return '';
+  const cnt = { DHCR:0, HCR:0, CCR:0 };
+  b.items.forEach(i => cnt[i.mode]++);
+  return `<div class="modebar">${
+    ['DHCR','HCR','CCR'].filter(m => cnt[m]).map(m =>
+      `<i style="flex:${cnt[m]};background:${MODE_COLOR[m]};opacity:.95"></i>`).join('')
+  }</div>`;
+}
+
+/* 状态色：只用颜色区分 未开始 / 生产中 / 已完成 */
+const ST_FILL = { future:'hsl(205 52% 44%)', running:'hsl(38 55% 38%)', done:'hsl(210 10% 46%)' };
+const ST_BAR  = { future:'#7cc8ff',            running:'#ffd166',            done:'#93a3b3' };
+function stKeyOf(b){
+  const a = b.act;
+  if (!a) return 'future';
+  if (a.state === 'running') return 'running';
+  if (a.state === 'done') return 'done';
+  return 'future';
+}
+
+function blockHTML(b){
+  const left = b.start * state.pxMin;
+  const w = Math.max(2, b.dur * state.pxMin - 1.2);
+  const segs = b.segs || [{ n:1, cat:b.cat }];
+  const unit = b.kind === 'heat' ? '支' : (b.line === 'hsm' ? '支' : '卷');
+  const label = '';   // 标签改由浮层 labelLayer 统一渲染（避免块 overflow 裁剪）
+  const dim = state.filter.size > 0 && !b.cats.some(c => state.filter.has(c));
+  const hl = (state.selBlock && state.selBlock.id === b.id) ? ' active' : '';
+
+  const stKey = stKeyOf(b);
+  const fillC = ST_FILL[stKey];
+
+  const segHTML = segs.length === 1
+    ? `<div class="segs"><div class="seg" style="flex:1;background:${fillC}"></div></div>`
+    : `<div class="segs">${segs.map(s => `<div class="seg" style="flex:${s.n};background:${fillC}"></div>`).join('')}</div>`;
+
+  const a = b.act;
+  const wait = (a && a.state === 'wait') ? ' wait' : '';
+  /* 仅网格最小（60m，块宽很窄）时用胶囊炉体，其余情况都是圆角矩形 */
+  const furnace = (b.kind === 'heat' && w < 32) ? ' furnace' : '';
+  /* 块内文案：编号 + 数量 + 完成率（宽块才显示，避免窄块拥挤） */
+  let inLabel = '';
+  if (w >= 62){
+    const u = b.kind === 'heat' || b.line === 'hsm' ? '支' : '卷';
+    let pct = '';
+    if (a && a.state !== 'future'){
+      const p = Math.min(100, Math.round(a.rate * 100));
+      pct = `<span class="pct${a.state === 'running' ? ' run' : ''}">${a.state === 'wait' ? '未开工' : p + '%'}</span>`;
+    }
+    inLabel = `<span class="blk-inlabel">${b.no}<i>${b.items.length}${u}</i>${pct}</span>`;
+  }
+  /* 块内偏差标识：右侧垂直居中 */
+  let inDev = '';
+  const dv = devStatusOf(b);
+  if (dv && w >= 12){
+    inDev = `<span class="blk-dev is-${dv.level}" title="${dv.label}">${ALARM_SVG}</span>`;
+  }
+  return `<div class="block${furnace} st-${stKey}${wait}${dim ? ' dim' : ''}${hl}" data-id="${b.id}"
+      style="left:${left.toFixed(2)}px;width:${w.toFixed(2)}px">
+      ${segHTML}
+      ${modeBarHTML(b)}
+      ${inLabel}
+      ${inDev}
+    </div>`;
+}
+
+/* ==================== 渲染：物料条 ==================== */
+function itemHTML(it){
+  const left = it.start * state.pxMin;
+  const w = Math.max(1.5, it.dur * state.pxMin - 0.6);
+  const on = (state.selChain && state.selChain.id === it.chain.id) ? ' on' : '';
+  const dim = state.filter.size > 0 && !state.filter.has(it.cat) ? ' dim' : '';
+  const st = it.start >= ACT.nowMin ? 'afut' : (it.start + it.dur <= ACT.nowMin ? 'adone' : 'arun');
+  const bg = st === 'afut' ? 'hsl(205 42% 33%)' : (st === 'arun' ? 'hsl(38 52% 38%)' : '#5f6874');
+  return `<div class="item ${st}${on}${dim}" data-cid="${it.chain.id}"
+    style="left:${left.toFixed(2)}px;width:${w.toFixed(2)}px;background:${bg}"></div>`;
+}
+
+/* ==================== 渲染：泳道 ==================== */
+function renderLanes(W){
+  let html = '';
+  LANES.forEach((l, idx) => {
+    const zebra = idx % 2 === 0 ? 'lane-odd' : 'lane-even';
+    if (state.mode === 'overview'){
+      const planList = DATA[l.key];
+      const itemList = ITEMS[l.key];
+      const L = ACT.byLane[l.key] || { rateDay: l.hist48h, statusDay:'ok', tipDay:'' };
+      html += `<div class="lane-group ${zebra}" style="height:${OV_PLAN_H + OV_ITEM_H}px">
+        <div class="lane-head ov-head">
+          <div class="ov-main-cell">
+            <div class="ov-m-top">
+              <i class="ldot" style="background:${l.color}"></i>
+              <b>${l.name}</b>
+              <span class="ov-code">${l.code}</span>
+              <span class="ov-rate is-${L.statusDay}" data-tip="${L.tipDay}">${L.rateDay}%</span>
+            </div>
+            <div class="ov-m-sub" title="${l.sub}">${l.sub}</div>
+          </div>
+          <div class="ov-sub-col">
+            <div class="ov-sub-cell is-plan" style="height:${OV_PLAN_H}px" title="计划单元轨道：${l.unitKind}共 ${planList.length} 个">
+              <span class="ov-sk">${l.unitKind}</span><span class="ov-sv">· ${planList.length}</span>
+            </div>
+            <div class="ov-sub-cell is-item" style="height:${OV_ITEM_H}px" title="单物料轨道：${l.matKind}共 ${itemList.length}${l.matUnit}">
+              <span class="ov-sk">${l.matKind}</span><span class="ov-sv">· ${itemList.length}${l.matUnit}</span>
+            </div>
+          </div>
+        </div>
+        <div class="ov-tracks" style="width:${W}px">
+          <div class="lane-track ov-plan-track" style="height:${OV_PLAN_H}px;width:${W}px">${planList.map(blockHTML).join('')}</div>
+          <div class="lane-track ov-item-track" style="height:${OV_ITEM_H}px;width:${W}px">${itemList.map(itemHTML).join('')}</div>
+        </div>
+      </div>`;
+    } else {
+      const list = state.mode === 'plan' ? DATA[l.key] : ITEMS[l.key];
+      const L = ACT.byLane[l.key] || { rateDay: l.hist48h, statusDay:'ok', tipDay:'' };
+      const cnt = state.mode === 'plan'
+        ? `${l.unitKind} · ${list.length}`
+        : `${l.matKind} · ${list.length}${l.matUnit}`;
+      const inner = state.mode === 'plan'
+        ? list.map(blockHTML).join('')
+        : list.map(itemHTML).join('');
+      html += `<div class="lane-row ${zebra}" style="height:${ROW_H}px">
+        <div class="lane-head">
+          <div class="ov-m-top">
+            <i class="ldot" style="background:${l.color}"></i>
+            <b>${l.name}</b>
+            <span class="ov-code">${l.code}</span>
+            <span class="ov-rate is-${L.statusDay}" data-tip="${L.tipDay}">${L.rateDay}%</span>
+          </div>
+          <div class="lh-sub-row">
+            <span class="lh-beat" title="${l.sub}">${l.sub}</span>
+            <span class="lh-cnt">${cnt}</span>
+          </div>
+        </div>
+        <div class="lane-track" style="width:${W}px">${inner}</div>
+      </div>`;
+    }
+  });
+  el('lanes').innerHTML = html;
+  const nl = document.createElement('div');
+  nl.className = 'now-line'; nl.id = 'nowLine';
+  nl.innerHTML = '<div class="now-flag" id="nowFlag"></div>';
+  el('lanes').appendChild(nl);
+  renderNow();
+}
+
+function renderNow(){
+  const nl = el('nowLine');
+  if (!nl) return;
+  const nowMin = (Date.now() - START.getTime()) / 60000;
+  if (nowMin < 0 || nowMin > SPAN){ nl.style.display = 'none'; return; }
+  nl.style.display = 'block';
+  nl.style.left = (LANE_W + nowMin * state.pxMin) + 'px';
+  el('nowFlag').textContent = '现在 ' + hhmm(nowMin);
+}
+
+/* ==================== 连线 ==================== */
+function curveD(x1, y1, x2, y2){
+  const dx = Math.max(26, Math.abs(x2 - x1) * 0.35);
+  return `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
+}
+
+function renderLink(){
+  const layer = el('linkLayer');
+  if (!state.link){ layer.innerHTML = ''; return; }
+  const px = state.pxMin;
+  let svg = '', labels = '';
+
+  if ((state.mode === 'item' || state.mode === 'overview') && state.selChain){
+    const s = state.selChain;
+    const stops = [
+      { key:s.machine === 'CC-1' ? 'cc1' : (s.machine === 'CC-2' ? 'cc2' : 'cc3'), start:s.ccStart, end:s.ccEnd, no:s.id },
+      { key:'hsm', start:s.hsm.start, end:s.hsm.end, no:s.hsm.campNo },
+      { key:'pcm', start:s.pcm.start, end:s.pcm.end, no:s.pcm.campNo },
+    ];
+    if (s.down) stops.push({ key:s.down.line, start:s.down.start, end:s.down.end, no:s.down.blockNo });
+
+    for (let i = 0; i < stops.length - 1; i++){
+      const a = stops[i], b = stops[i + 1];
+      const x1 = LANE_W + (a.end) * px;
+      const y1 = itemRowCenterY(a.key);
+      const x2 = LANE_W + (b.start) * px;
+      const y2 = itemRowCenterY(b.key);
+      const slow = (b.start - a.end) > HCR_LIMIT ? ' slow' : '';
+      svg += `<path class="lk${slow}" d="${curveD(x1, y1, x2, y2)}"/>`;
+      labels += `<div class="link-label" style="left:${(x1 + x2) / 2}px;top:${(y1 + y2) / 2 - 11}px">${gapTxt(b.start - a.end)} 等待</div>`;
+    }
+    stops.forEach(st => {
+      const x = LANE_W + st.start * px;
+      svg += `<circle class="lk-dot" cx="${x}" cy="${itemRowCenterY(st.key)}" r="3"/>`;
+    });
+  } else if ((state.mode === 'plan' || state.mode === 'overview') && state.selBlock){
+    const b = state.selBlock;
+    const downs = downstreamBlocks(b);
+    const y1 = planRowCenterY(b.line);
+    const x1 = LANE_W + (b.start + b.dur) * px;
+    downs.forEach(d => {
+      const blk = d.blk;
+      const x2 = LANE_W + blk.start * px;
+      const y2 = planRowCenterY(blk.line);
+      svg += `<path class="lk" d="${curveD(x1, y1, x2, y2)}"/>`;
+      labels += `<div class="link-label" style="left:${(x1 + x2) / 2}px;top:${(y1 + y2) / 2 - 11}px">${gapTxt(d.gap)}</div>`;
+      svg += `<circle class="lk-dot" cx="${x2}" cy="${y2}" r="3"/>`;
+    });
+  }
+
+  layer.innerHTML = `<svg width="${LANE_W + SPAN * px}" height="${AXIS_H + totalLanesHeight()}">${svg}</svg>${labels}`;
+}
+
+function downstreamBlocks(b){
+  const map = new Map();
+  const add = (blk, gap) => {
+    if (!blk) return;
+    if (!map.has(blk)) map.set(blk, []);
+    map.get(blk).push(gap);
+  };
+  if (b.kind === 'heat'){
+    b.items.forEach(it => { if (it.hsm) add(DATA.hsm.find(x => x.no === it.hsm.campNo), it.hsm.start - it.ccEnd); });
+  } else if (b.line === 'hsm'){
+    b.items.forEach(it => add(DATA.pcm.find(x => x.no === it.pcm.campNo), it.pcm.start - it.hsm.end));
+  } else if (b.line === 'pcm'){
+    b.items.forEach(it => { if (it.down) add(DATA[it.down.line].find(x => x.no === it.down.blockNo), it.down.start - it.pcm.end); });
+  }
+  return [...map.entries()].slice(0, 8).map(([blk, gaps]) => ({
+    blk, n: gaps.length,
+    gap: gaps.reduce((a, c) => a + c, 0) / gaps.length
+  }));
+}
+
+/* ==================== 渲染：KPI / 装炉 ==================== */
+let KPI_CARDS = [];
+function fmtMdhmPad(min){
+  const d = tAt(min);
+  return pad(d.getMonth() + 1) + '/' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+}
+function renderKPI(){
+  const nowMin = ACT.nowMin;
+  const pastH = PAST_H;
+  const allBlocks = Object.values(BLOCK_MAP);
+  const segDefs = [
+    { key:'cc',   label:'连铸', lanes:['cc1','cc2','cc3'],               histOnTime:93 },
+    { key:'hsm',  label:'热轧', lanes:['hsm'],                           histOnTime:91 },
+    { key:'pcm',  label:'酸轧', lanes:['pcm'],                           histOnTime:94 },
+    { key:'zinc', label:'镀锌', lanes:['cgl1','cgl2','cgl3'],            histOnTime:95 },
+    { key:'cal',  label:'连退', lanes:['cal'],                           histOnTime:96 }
+  ];
+
+  // 1. 过去 PAST_H 小时各工序段统计（完成率 / 准点率 / 逾期数量）
+  //    按所选窗口 [winStart, nowMin] 对每个单元的产出/应产按时长比例折算
+  const segStats = {};
+  let sumOut = 0, sumExp = 0;
+  let sumOnTime = 0, sumDue = 0;
+  let totalOverdue = 0;
+  const winStart = pastWinStart();
+  const clip = (x0, x1) => Math.max(0, Math.min(x1, nowMin) - Math.max(x0, winStart));
+
+  segDefs.forEach(sg => {
+    const laneSet = new Set(sg.lanes);
+    const blks = allBlocks.filter(b => laneSet.has(b.line));
+    /* 完成率：窗口内实际完成 ÷ 窗口内应完成（跨窗口块按比例折算） */
+    let out = 0, exp = 0;
+    blks.forEach(b => {
+      const a = b.act;
+      if (!a || a.state === 'future') return;
+      exp += b.items.length * (clip(b.start, b.start + b.dur) / b.dur);
+      if (a.state === 'wait') return;
+      const ae = Math.max(a.end, a.start + 1);
+      out += a.out * (clip(a.start, ae) / (ae - a.start));
+    });
+    let compRate;
+    if (exp >= 1){
+      compRate = Math.min(100, (out / exp) * 100);
+    } else {
+      compRate = sg.lanes.reduce((s, k) => s + (LANE_MAP[k]?.hist48h || 96), 0) / sg.lanes.length;
+    }
+    sumOut += out; sumExp += exp;
+
+    /* 准点率：计划完工时间落在窗口内的单元 */
+    const dueBlks = blks.filter(b => b.start + b.dur > winStart && b.start + b.dur <= nowMin);
+    let onTimeRate;
+    if (dueBlks.length){
+      const onTimeCnt = dueBlks.filter(b => b.act && b.act.state !== 'wait' && Math.abs(b.act.tdev) <= 15).length;
+      onTimeRate = (onTimeCnt / dueBlks.length) * 100;
+      sumOnTime += onTimeCnt; sumDue += dueBlks.length;
+    } else {
+      onTimeRate = sg.histOnTime;
+    }
+
+    /* 逾期：窗口内完工但滞后，或计划开始已进入窗口仍未开工 */
+    const overdue = blks.filter(b => b.act && (
+      (b.act.state === 'wait' && b.start >= winStart && b.start < nowMin) ||
+      (b.act.state !== 'future' && b.act.state !== 'wait' && b.act.tdev > 15 &&
+        b.start + b.dur > winStart && b.start + b.dur <= nowMin)
+    )).length;
+    totalOverdue += overdue;
+    segStats[sg.key] = { compRate, onTimeRate, overdue };
+  });
+
+  const totalCompRate = sumExp > 0 ? Math.min(100, (sumOut / sumExp) * 100) : 0;
+  const totalOnTimeRate = sumDue > 0 ? (sumOnTime / sumDue) * 100 : 0;
+
+  // 2. 未来已排 · 生产安排（当前时刻之后已排）
+  const maxEnd = Math.max(nowMin, ...allBlocks.map(b => b.start + b.dur));
+  const futSpanH = Math.max(0, (maxEnd - nowMin) / 60);
+  const futSpanText = Number.isInteger(Math.round(futSpanH * 10) / 10)
+    ? String(Math.round(futSpanH))
+    : futSpanH.toFixed(1);
+
+  const futCC = allBlocks.filter(b => isCC(b.line) && b.start >= nowMin);
+  const futSlabs = futCC.reduce((s, b) => s + b.items.length, 0);
+  const futHsm = DATA.hsm.filter(b => b.start >= nowMin);
+  const futPcm = DATA.pcm.filter(b => b.start >= nowMin);
+  const futDown = [...DATA.cgl1, ...DATA.cgl2, ...DATA.cgl3, ...DATA.cal].filter(b => b.start >= nowMin);
+  const futDownCoils = futDown.reduce((s, b) => s + b.items.length, 0);
+
+  const pastGroup = `过去 ${pastH}h · 执行复盘`;
+  const futGroup = '未来已排 · 生产安排';
+
+  /* 工序明细：卡片 s 行放不下全部工序时截断加 …，完整数据放 detail 供 hover 浮卡 */
+  const segDetail = (get, suffix) => segDefs.map(sg => ({ label: sg.label, val: get(sg) + suffix }));
+  const segLine = detail => {
+    const parts = detail.map(d => `${d.label} ${d.val}`);
+    const FIT = 3;                       // s 行最多展示 3 个工序
+    return parts.length > FIT ? parts.slice(0, FIT).join(' · ') + ' …' : parts.join(' · ');
+  };
+
+  const compDetail = segDetail(sg => segStats[sg.key].compRate.toFixed(0), '%');
+  const onTimeDetail = segDetail(sg => segStats[sg.key].onTimeRate.toFixed(0), '%');
+  const overdueDetail = segDetail(sg => String(segStats[sg.key].overdue), '');
+
+  const pastCards = [
+    {
+      grp: pastGroup, k: `过去 ${pastH}h 计划完成率`,
+      v: totalCompRate.toFixed(1), u: '%', c: '#4dd2c0',
+      s: segLine(compDetail), detail: compDetail,
+      desc: `过去 ${pastH}h 实际完成量 ÷ 过去 ${pastH}h 应完成计划量 × 100%`
+    },
+    {
+      grp: pastGroup, k: `过去 ${pastH}h 执行准点率`,
+      v: totalOnTimeRate.toFixed(1), u: '%', c: '#3bbcdf',
+      s: segLine(onTimeDetail), detail: onTimeDetail,
+      desc: `过去 ${pastH}h 内完工时间偏差在 ±15 min 以内的单元数 ÷ 应完工单元总数 × 100%`
+    },
+    {
+      grp: pastGroup, k: `过去 ${pastH}h 计划逾期数量`,
+      v: String(totalOverdue), u: '个', c: totalOverdue >= 5 ? '#ff9494' : (totalOverdue > 0 ? '#e8a33d' : '#4ec98a'),
+      vCls: totalOverdue >= 5 ? ' is-alert' : (totalOverdue > 0 ? ' is-warn' : ''),
+      s: segLine(overdueDetail), detail: overdueDetail,
+      desc: `过去 ${pastH}h 内的计划逾期数量（完工延迟超 15 min 或迟未开工）`
+    }
+  ];
+
+  const futCards = [
+    {
+      grp: futGroup, k: '未来已排跨度',
+      v: futSpanText, u: 'h', c: '#4f8ff7',
+      s: `${fmtMdhmPad(nowMin)} → ${fmtMdhmPad(maxEnd)}`,
+      desc: '当前时刻至甘特图最晚已排单元结束的总覆盖时长'
+    },
+    {
+      grp: futGroup, k: '未来铸坯计划',
+      v: String(futSlabs), u: '支', c: '#63a0f7',
+      s: `3 台连铸机 · ${futCC.length} 炉次 · 8 支/炉`,
+      desc: '当前时刻之后已排的连铸铸坯总数'
+    },
+    {
+      grp: futGroup, k: '未来热轧辊期',
+      v: String(futHsm.length), u: '个', c: '#e3a53c',
+      s: '150 支/辊期 · 3 min/支',
+      desc: '当前时刻之后已排的热轧辊期数'
+    },
+    {
+      grp: futGroup, k: '未来酸轧辊期',
+      v: String(futPcm.length), u: '个', c: '#34b58c',
+      s: '150 卷/辊期 · 3 min/卷',
+      desc: '当前时刻之后已排的酸轧辊期数'
+    },
+    {
+      grp: futGroup, k: '未来下游批次',
+      v: String(futDown.length), u: '批', c: '#35c2dc',
+      s: `镀锌 3 线 + 连退 1 线 · ${futDownCoils} 卷`,
+      desc: '当前时刻之后已排的镀锌与连退生产批次数'
+    }
+  ];
+
+  KPI_CARDS = [...pastCards, ...futCards];
+  const cardHTML = (c, idx) => `
+    <div class="kpi" data-kpi="${idx}" style="--kc:${c.c}">
+      <div class="k">${c.k}</div>
+      <div class="v${c.vCls || ''}">${c.v}<span>${c.u}</span></div>
+      <div class="s">${c.s}</div>
+    </div>`;
+
+  el('kpis').innerHTML = `
+    <div class="kpi-grp">
+      <div class="kpi-grp-head"><i style="background:#4dd2c0"></i><span>${pastGroup}</span></div>
+      <div class="kpi-cards c3">${pastCards.map((c, i) => cardHTML(c, i)).join('')}</div>
+    </div>
+    <div class="kpi-grp">
+      <div class="kpi-grp-head"><i style="background:#4f8ff7"></i><span>${futGroup}</span></div>
+      <div class="kpi-cards c5">${futCards.map((c, i) => cardHTML(c, pastCards.length + i)).join('')}</div>
+    </div>`;
+
+  // 装炉结构
+  const MODE_RULE = { DHCR:'≤75m', HCR:'≤10h', CCR:'>10h' };
+  const tot = MODE_STAT.DHCR + MODE_STAT.HCR + MODE_STAT.CCR || 1;
+  /* 当日实绩装炉方式：今日 0 点起已实际入炉（hsm.start ≤ 现在）的支数，供热装率/冷装率当日口径 */
+  const dayAnchor = new Date(START.getTime() + nowMin * 60000);
+  dayAnchor.setHours(0, 0, 0, 0);
+  const dayStartM = (dayAnchor.getTime() - START.getTime()) / 60000;
+  MODE_DAY = { DHCR:0, HCR:0, CCR:0 };
+  let dayTot = 0;
+  slabs.forEach(x => { if (x.mode && x.hsm && x.hsm.start <= nowMin && x.hsm.start >= dayStartM){ MODE_DAY[x.mode]++; dayTot++; } });
+  MODE_DAY.tot = dayTot;
+  const modeCardHTML = (m, day) => {
+    const cnt = day ? MODE_DAY[m] : MODE_STAT[m];
+    const den = day ? (MODE_DAY.tot || 1) : tot;
+    const pct = day && !MODE_DAY.tot ? '—' : (cnt / den * 100).toFixed(1);
+    return `<div class="hs-item${day ? ' is-day' : ''}" data-mode="${m}" style="--mc:${MODE_COLOR[m]}">
+      <div class="hk"><span class="hk-l"><span class="d" style="background:${MODE_COLOR[m]}"></span>${MODE_NAME[m]}率</span>${day ? '<span class="hk-tag">当日实绩</span>' : ''}</div>
+      <div class="hv-row"><b style="color:${MODE_COLOR[m]}">${pct}${day && !MODE_DAY.tot ? '' : '%'}</b><em>${day ? MODE_DAY[m] + '/' + MODE_DAY.tot : cnt + ' 支'}</em></div>
+    </div>`;
+  };
+  /* 前 3 张为全流程累计装炉结构；后 2 张新增「当日实绩」热装率 / 冷装率：今日已入炉支数按装炉方式分布 */
+  el('hsItems').innerHTML = ['DHCR','HCR','CCR'].map(m => modeCardHTML(m, false)).join('')
+    + ['DHCR','HCR','CCR'].map(m => modeCardHTML(m, true)).join('');
+}
+
+/* ==================== 图例 ==================== */
+/* ==================== 在制品库存（WIP） ==================== */
+function wipStats(){
+  const now = ACT.nowMin;
+  const r = {
+    hrSlabHot:{ n:0, t:0 }, hrSlabCold:{ n:0, t:0 }, hrCoil:{ n:0, t:0 },
+    pcmCoil:{ n:0, t:0 }, zinc:{ n:0, t:0 }, anneal:{ n:0, t:0 }
+  };
+  const cw = s => (s.coil && s.coil.wt) || s.wt;
+  slabs.forEach(s => {
+    if (s.ccEnd <= now && s.hsm.start > now){
+      const k = s.mode === 'CCR' ? 'hrSlabCold' : 'hrSlabHot';
+      r[k].n++; r[k].t += s.wt;
+    }
+    if (s.hsm.end <= now && s.pcm.start > now){ r.hrCoil.n++; r.hrCoil.t += cw(s); }
+    if (s.pcm.end <= now && s.down.start > now){ r.pcmCoil.n++; r.pcmCoil.t += (s.roll && s.roll.wt) || cw(s); }
+    if (s.down.end <= now){
+      if (s.down.line === 'cal'){ r.anneal.n++; r.anneal.t += cw(s); }
+      else { r.zinc.n++; r.zinc.t += cw(s); }
+    }
+  });
+  return r;
+}
+const WIP_META = [
+  { key:'hrSlabHot',  name:'热轧板坯',          color:'#7c8ea6', unit:'支', kind:'在制品', desc:'已铸未装炉 · 热态/直装库' },
+  { key:'hrSlabCold', name:'冷轧板坯',          color:'#93a2c8', unit:'支', kind:'在制品', desc:'已铸冷态待温 · 冷装库' },
+  { key:'hrCoil',     name:'热轧钢卷',          color:'#e3a53c', unit:'卷', kind:'在制品', desc:'热轧已产 · 酸轧未上料' },
+  { key:'pcmCoil',    name:'酸轧钢卷 / 冷硬卷', color:'#34b58c', unit:'卷', kind:'在制品', desc:'酸轧已产 · 下游未上料' },
+  { key:'zinc',       name:'镀锌卷',            color:'#35c2dc', unit:'卷', kind:'成品',   desc:'镀锌已产 · 待出厂' },
+  { key:'anneal',     name:'连退卷',            color:'#a7b4d4', unit:'卷', kind:'成品',   desc:'连退已产 · 待出厂' }
+];
+let WIP_LATEST = null;
+function renderWip(){
+  const r = wipStats();
+  WIP_LATEST = r;
+  el('wip').innerHTML = `
+    <div class="wip-title"><i style="background:#3fd0ff;color:#3fd0ff"></i>在制品&amp;成品</div>
+    <div class="wip-grid">${WIP_META.map(it => {
+      const v = r[it.key];
+      return `<div class="wip-item" data-wip="${it.key}" style="--wc:${it.color}">
+        <div class="wk"><i style="background:${it.color}"></i><span>${it.name}</span></div>
+        <div class="wv-row">
+          <div class="wv">${v.n}<em>${it.unit}</em></div>
+          <div class="wt">${v.t.toFixed(0)} t</div>
+        </div>
+      </div>`;
+    }).join('')}</div>`;
+}
+function tipWip(key){
+  const it = WIP_META.find(x => x.key === key);
+  if (!it || !WIP_LATEST) return '';
+  const v = WIP_LATEST[key];
+  return `<div class="t-h">${it.name}<span class="badge">${it.kind}</span></div>
+    <div class="t-sub">${it.desc}</div>
+    <div class="t-row"><span>当前数量</span>${v.n} ${it.unit}</div>
+    <div class="t-row"><span>折合重量</span>${v.t.toFixed(1)} t</div>
+    <div class="t-row"><span>统计时刻</span>现在 ${hhmm(ACT.nowMin)}</div>`;
+}
+
+/* ==================== 计划明细：细分状态 ==================== */
+/* 状态配色规则：计划中=蓝、开始/进行中=黄、结束/完成=绿；纯色边框 + 15% 透明底，适合深色大屏 */
+const DST = {
+  cc: [
+    { k:'计划中',        c:'#4d8dff' },
+    { k:'开始浇铸',      c:'#e8b33a' },
+    { k:'生产中未浇铸',  c:'#e8b33a' },
+    { k:'开始板坯切割',  c:'#e8b33a' },
+    { k:'浇铸结束',      c:'#33c37d' }
+  ],
+  hsm: [
+    { k:'未下发',    c:'#4d8dff' },
+    { k:'已下发',    c:'#4d8dff' },
+    { k:'在炼钢',    c:'#e8b33a' },
+    { k:'板坯库',    c:'#e8b33a' },
+    { k:'在辊道',    c:'#e8b33a' },
+    { k:'照核',      c:'#e8b33a' },
+    { k:'已入炉',    c:'#e8b33a' },
+    { k:'已出炉',    c:'#e8b33a' },
+    { k:'卷取完成',  c:'#33c37d' },
+    { k:'已吊销',    c:'#8b98ab' },
+    { k:'异常轧制',  c:'#f25b5b' }
+  ],
+  down: [
+    { k:'未下发',    c:'#4d8dff' },
+    { k:'已下发',    c:'#4d8dff' },
+    { k:'已上料',    c:'#e8b33a' },
+    { k:'已开卷',    c:'#e8b33a' },
+    { k:'已焊接',    c:'#e8b33a' },
+    { k:'已酸洗',    c:'#e8b33a' },
+    { k:'已轧制',    c:'#e8b33a' },
+    { k:'卷取完成',  c:'#33c37d' },
+    { k:'已吊销',    c:'#8b98ab' },
+    { k:'执行异常',  c:'#f25b5b' }
+  ]
+};
+const isCC = l => l === 'cc1' || l === 'cc2' || l === 'cc3';
+const dstSet = l => isCC(l) ? DST.cc : (l === 'hsm' ? DST.hsm : DST.down);
+const dstFind = (set, k) => set.find(x => x.k === k) || set[set.length - 1];
+
+function stageByP(line, p){
+  p = Math.max(0, Math.min(0.999, p));
+  if (isCC(line)){
+    if (p < 0.18) return '开始浇铸';
+    if (p < 0.86) return '生产中未浇铸';
+    return '开始板坯切割';
+  }
+  if (line === 'hsm'){
+    if (p < 0.10) return '板坯库';
+    if (p < 0.22) return '在辊道';
+    if (p < 0.32) return '照核';
+    if (p < 0.78) return '已入炉';
+    return '已出炉';
+  }
+  if (p < 0.14) return '已上料';
+  if (p < 0.28) return '已开卷';
+  if (p < 0.40) return '已焊接';
+  if (p < 0.62) return '已酸洗';
+  if (p < 0.90) return '已轧制';
+  return '卷取完成';
+}
+const abnOf = b => !!(b.act && b.act.state !== 'future' && (b.act.qdev <= -3 || b.act.tdev > 40)
+  && (parseInt(b.id.slice(1), 10) % 10) < 3);
+
+/* 块级：块当前所处的细分状态（用于顶部色条与浮卡计划状态）
+   判定与色块渲染同口径、以实绩为准：生产中不再显示"计划中"，
+   而是按实际开工后的进度给细分状态（连铸早期即"开始浇铸"） */
+function blockStateOf(b){
+  const set = dstSet(b.line);
+  const now = ACT.nowMin;
+  const a = b.act;
+  if (a && a.state === 'wait' && now - b.start > 55 && !isCC(b.line))
+    return dstFind(set, '已吊销');
+  if (!a || a.state === 'future' || a.state === 'wait'){
+    if (isCC(b.line)) return dstFind(set, '计划中');
+    return dstFind(set, a ? '已下发' : ((b.start - now <= 45) ? '已下发' : '未下发'));
+  }
+  if (a.state === 'done'){
+    if (abnOf(b)) return dstFind(set, isCC(b.line) ? '浇铸结束' : (b.line === 'hsm' ? '异常轧制' : '执行异常'));
+    return dstFind(set, isCC(b.line) ? '浇铸结束' : '卷取完成');
+  }
+  /* running：按里程碑口径直接给开工里程碑状态（连铸=开始浇铸、热轧=已入炉、下游=已上料），
+     不再按进度取中间细分态，避免与"生产中"色块矛盾 */
+  return dstFind(set, isCC(b.line) ? '开始浇铸' : (b.line === 'hsm' ? '已入炉' : '已上料'));
+}
+
+/* 明细级：第 k 支/卷的细分状态 */
+function detailStateOf(b, k){
+  const set = dstSet(b.line);
+  const now = ACT.nowMin;
+  const cyc = b.unitCycle || (b.line === 'hsm' ? HSM_CYCLE : DOWN_CYCLE);
+  const st = b.start + k * cyc, en = st + cyc;
+  if (b.act && b.act.state === 'wait' && now - b.start > 55 && !isCC(b.line))
+    return dstFind(set, '已吊销');
+  if (en <= now){
+    if (abnOf(b)) return dstFind(set, isCC(b.line) ? '浇铸结束' : (b.line === 'hsm' ? '异常轧制' : '执行异常'));
+    return dstFind(set, isCC(b.line) ? '浇铸结束' : '卷取完成');
+  }
+  if (st > now){
+    if (isCC(b.line)) return dstFind(set, '计划中');
+    return dstFind(set, (st - now <= 45) ? '已下发' : '未下发');
+  }
+  const sl = b.items[k];
+  if (b.line === 'hsm' && sl && sl.ccEnd > now) return dstFind(set, '在炼钢');
+  return dstFind(set, stageByP(b.line, (now - st) / (en - st)));
+}
+/* 工序级（单物料用）：按该工序计划时间判断 */
+function procState(line, st, en){
+  const set = dstSet(line), now = ACT.nowMin;
+  if (st > now) return dstFind(set, isCC(line) ? '计划中' : '未下发');
+  if (en <= now) return dstFind(set, isCC(line) ? '浇铸结束' : '卷取完成');
+  return dstFind(set, stageByP(line, (now - st) / (en - st)));
+}
+const sttHTML = (o, on) => `<span class="stt${on ? ' on' : ''}" style="--sc:${o.c}"><i></i>${o.k}</span>`;
+
+function renderLegend(){
+  const stChips = `<div class="legend-group">
+    <div class="chip" style="cursor:default"><i class="sw" style="background:hsl(205 52% 44%)"></i>未开始</div>
+    <div class="chip" style="cursor:default"><i class="sw" style="background:hsl(38 55% 38%)"></i>生产中</div>
+    <div class="chip" style="cursor:default"><i class="sw" style="background:hsl(210 10% 46%)"></i>已完成</div>
+  </div>`;
+  const modeChips = `<div class="legend-group">${
+    ['DHCR','HCR','CCR'].map(m => `<div class="chip" style="cursor:default"><i class="sw" style="background:${MODE_COLOR[m]}"></i>${MODE_NAME[m]}</div>`).join('')
+  }</div>`;
+  el('legend').innerHTML = stChips + '<span class="legend-sep" aria-hidden="true"></span>' + modeChips;
+}
+
+function applyFilter(){
+  document.querySelectorAll('.block').forEach(n => {
+    const b = BLOCK_MAP[n.dataset.id];
+    if (state.mixOnly){
+      n.classList.toggle('dim', !(b.kind === 'heat' && b.mixed));
+      return;
+    }
+    if (!state.filter.size){ n.classList.remove('dim'); return; }
+    n.classList.toggle('dim', !b.cats.some(c => state.filter.has(c)));
+  });
+  document.querySelectorAll('.item').forEach(n => {
+    if (!state.filter.size){ n.classList.remove('dim'); return; }
+    const s = CHAIN_MAP[n.dataset.cid];
+    n.classList.toggle('dim', !s || !state.filter.has(s.cat));
+  });
+}
+
+/* ==================== tooltip ==================== */
+const tip = el('tip');
+let tipOn = false;
+/* 计划单元浮卡统一走 tipBlockAll（字段见 tipHeat） */
+function tipBlock(b){ return tipHeat(b); }
+/* 计划单元通用浮卡（炉次/辊期/生产批）：一行两个字段 */
+function tipHeat(b){
+  const end = b.start + b.dur;
+  const a = b.act;
+  const st = a ? a.state : 'future';
+  const isCCb = isCC(b.line);
+  const badge = b.kind === 'heat' ? '炉次' : (b.kind === 'camp' ? (b.line === 'hsm' ? '热轧辊期' : '酸轧辊期') : '生产批');
+  const unit = (b.kind === 'heat' || b.line === 'hsm') ? '支' : '卷';
+  const c = { DHCR:0, HCR:0, CCR:0 };
+  b.items.forEach(i => { if (i.mode) c[i.mode]++; });
+  const modeTot = c.DHCR + c.HCR + c.CCR;
+  const modePct = modeTot
+    ? `<span style="color:#4ec98a">直${c.DHCR}·${Math.round(c.DHCR / modeTot * 100)}%</span> <span style="color:#d8935f">热${c.HCR}·${Math.round(c.HCR / modeTot * 100)}%</span> <span style="color:#7c8ea6">冷${c.CCR}·${Math.round(c.CCR / modeTot * 100)}%</span>`
+    : '—';
+  const dv = devStatusOf(b);
+  const devTxt = a && a.state !== 'future'
+    ? (dv ? `<span class="red">${dv.label}</span>` : `<span style="color:#4ec98a">正常</span>`)
+    : '—';
+  /* 产线路径按当前工序推导 */
+  const path = isCCb ? '连铸 CC → 热轧 → 酸轧 → 下游'
+    : (b.line === 'hsm' ? '热轧 HSM → 酸轧 → 下游'
+    : (b.line === 'pcm' ? '酸轧 PCM → 下游'
+    : `${LANE_MAP[b.line].name} ${LANE_MAP[b.line].code}（精整成品）`));
+  const F = (k, v) => `<div class="t-row"><span style="white-space:nowrap">${k}</span>${v}</div>`;
+  const noLabel = isCCb ? '炉次号' : '计划号';
+  return `<div class="t-h">${b.no}<span class="badge">${badge}</span></div>
+    <div class="t-grid">
+      ${F(noLabel, b.no)}
+      ${F('计划状态', sttHTML(blockStateOf(b)))}
+      ${F('计划开始', mdhm(b.start))}
+      ${F('计划结束', mdhm(end))}
+      ${F('实际开始', (st === 'future' || st === 'wait') ? '—' : hhmm(a.start))}
+      ${F('实际结束', st === 'done' ? hhmm(a.end) : '—')}
+      ${F('生产时长', Math.round(st === 'future' ? b.dur : (a.dur || b.dur)) + ' min')}
+      ${F('计划量', b.items.length + ' ' + unit)}
+      ${F('已产量', st === 'future' ? '—' : a.out + ' ' + unit)}
+      ${F('主钢种', CATMAP[b.cat].grades[0])}
+      ${b.line === 'hsm' ? F('装炉', modePct) : ''}
+      ${F('产线路径', path)}
+      <div class="t-row" style="grid-column:1/-1"><span>偏差</span>${devTxt}</div>
+    </div>`;
+}
+
+/* 单物料浮卡：物料号/关联计划号/尺寸/产出时间/当前工序/装炉(仅热轧时)/产线路径 */
+function tipItem(s){
+  const lane = s.machine === 'CC-1' ? 'cc1' : (s.machine === 'CC-2' ? 'cc2' : 'cc3');
+  const nodes = [
+    { l:'连铸', key:lane, no:s.heatNo, st:s.ccStart, en:s.ccEnd },
+    { l:'热轧', key:'hsm', no:s.hsm.campNo, st:s.hsm.start, en:s.hsm.end },
+    { l:'酸轧', key:'pcm', no:s.pcm.campNo, st:s.pcm.start, en:s.pcm.end },
+    { l:LANE_MAP[s.down.line].name, key:s.down.line, no:s.down.blockNo, st:s.down.start, en:s.down.end },
+  ];
+  const now = ACT.nowMin;
+  /* 计划状态：进行中的工序状态；全部完成取末工序完成态；全未来取首工序计划态 */
+  const act = nodes.find(n => n.st <= now && now < n.en);
+  const doneList = nodes.filter(n => n.en <= now);
+  const stNode = act || (doneList.length ? doneList[doneList.length - 1] : nodes[0]);
+  const relNo = act || doneList.length ? stNode.no : s.heatNo;
+  const stt = procState(stNode.key, stNode.st, stNode.en);
+  const F = (k, v) => `<div class="t-row"><span style="white-space:nowrap">${k}</span>${v}</div>`;
+  return `<div class="t-h">${s.id}<span class="badge">${s.machine} · ${s.heatNo.split('-L')[1] ? 'L' + s.heatNo.split('-L')[1] : ''}</span></div>
+    <div class="t-grid">
+      ${F('物料号', s.id)}
+      ${F('关联计划号', relNo)}
+      ${F('钢种', s.grade)}
+      ${F('厚度 (mm)', s.th)}
+      ${F('宽度 (mm)', s.wd)}
+      ${F('长度 (mm)', Math.round(s.len * 1000))}
+      ${F('重量', s.wt.toFixed(2) + ' t')}
+      ${F('产出时间', hhmm(s.ccEnd))}
+      ${F('计划状态', sttHTML(stt))}
+      ${act && act.key === 'hsm' ? F('装炉', `<span style="color:${MODE_COLOR[s.mode]}">${MODE_NAME[s.mode]}</span>`) : ''}
+      <div class="t-row" style="grid-column:1/-1"><span>产线路径</span>连铸 ${s.machine} → 热轧 → 酸轧 → ${LANE_MAP[s.down.line].name} ${LANE_MAP[s.down.line].code}</div>
+    </div>`;
+}
+function showTip(html, e){ tip.innerHTML = html; tip.classList.add('on'); tipOn = true; moveTip(e); }
+function moveTip(e){
+  if (!tipOn) return;
+  const d = 16, w = tip.offsetWidth, h = tip.offsetHeight;
+  let x = e.clientX + d, y = e.clientY + d;
+  if (x + w > window.innerWidth - 8) x = e.clientX - w - d;
+  if (y + h > window.innerHeight - 8) y = e.clientY - h - d;
+  tip.style.left = x + 'px'; tip.style.top = y + 'px';
+}
+function hideTip(){ tip.classList.remove('on'); tipOn = false; }
+
+/* ==================== 详情 ==================== */
+const DT_PAGE = 50;                       // 物料明细默认每页 50 行
+const DW = { b:null, page:1 };            // 当前块浮框与明细页码（翻页时复用）
+function openBlockDrawer(b){
+  state.selBlock = b; state.selChain = null;
+  DW.b = b; DW.page = 1;
+  renderBlockBody();
+  el('drawer').classList.add('open');
+  renderLanesColoring();
+  renderLink();
+}
+window.dwPage = function(n){
+  if (!DW.b) return;
+  const tp = Math.max(1, Math.ceil(DW.b.items.length / DT_PAGE));
+  DW.page = Math.min(Math.max(1, n), tp);
+  renderBlockBody();
+  const body = el('dwBody'); body.scrollTop = Math.max(0, body.scrollHeight - body.clientHeight);
+};
+function renderBlockBody(){
+  const b = DW.b;
+  const end = b.start + b.dur;
+  const badge = b.kind === 'heat' ? '连铸炉次' : (b.kind === 'camp' ? (b.line === 'hsm' ? '热轧辊期' : '酸轧辊期') : '下游生产批');
+  const lane = LANE_MAP[b.line];
+  const slabView = (b.kind === 'heat') || (b.line === 'hsm');
+  const unit = slabView ? ' 支' : ' 卷';
+
+  el('dwHead').innerHTML = `
+    <div class="kicker">${badge} · ${lane.code}</div>
+    <h3>${b.no}</h3>
+    <div class="meta">${mdhm(b.start)} → ${hhmm(end)} ｜ ${b.dur} min ｜ ${b.items.length}${unit}</div>
+    <button class="dw-close" onclick="closeDrawer()">✕</button>`;
+
+  const stHere = blockStateOf(b);
+  const stats = [
+    ['计划状态', sttHTML(stHere, true)],
+    ['计划量', b.items.length + unit],
+    ['开始', hhmm(b.start)], ['结束', hhmm(end)],
+    ['单位节奏', (b.unitCycle || 3).toFixed(2) + ' min'],
+    ['主钢种', CATMAP[b.cat].grades[0]], ['钢种类别', b.cat]
+  ];
+
+  const a = b.act;
+  let actBlock = '';
+  if (a && a.state !== 'future'){
+    const word = a.state === 'wait' ? '迟未开工' : (a.state === 'running' ? '进行中' : '已完工');
+    stats.push(['实际开始', hhmm(a.start)]);
+    stats.push(['实际结束', a.state === 'running' ? '进行中' : (a.state === 'wait' ? '未开始' : hhmm(a.end))]);
+    stats.push(['实产 / 计划', `${a.out} / ${a.plan}${unit}`]);
+    stats.push(['时间偏差', sg(a.tdev, ' min')]);
+    stats.push(['产量偏差', sg(a.qdev, unit)]);
+    actBlock = `<div class="sec-title"><b>计划完成率</b><span>${word}</span></div>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+        <div class="hs-bar" style="height:12px;flex:1;background:rgba(255,255,255,.12)">
+          <i style="width:${Math.min(100, a.rate * 100).toFixed(1)}%;height:100%;display:block;background:linear-gradient(90deg,#37b9a6,#4dd2c0)"></i>
+        </div>
+        <b style="font-size:13px;color:#8ff0e2;font-variant-numeric:tabular-nums">${(a.rate * 100).toFixed(0)}%</b>
+      </div>`;
+  }
+  let modeBlock = '';
+  if (b.withMode){
+    const c = { DHCR:0, HCR:0, CCR:0 };
+    b.items.forEach(i => c[i.mode]++);
+    stats.push(['直装/热装/冷装', `${c.DHCR}/${c.HCR}/${c.CCR}`]);
+    modeBlock = `<div class="sec-title"><b>装炉方式构成</b><span>${b.items.length} 支</span></div>
+      <div class="hs-bar" style="height:14px">${['DHCR','HCR','CCR'].map(m =>
+        c[m] ? `<i style="flex:${c[m]};background:${MODE_COLOR[m]}"></i>` : '').join('')}</div>
+      <div style="display:flex;gap:14px;margin-top:7px;font-size:10.5px;color:#93a9bd">
+        ${['DHCR','HCR','CCR'].map(m => `<span><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${MODE_COLOR[m]};margin-right:5px"></i>${MODE_NAME[m]} ${c[m]}</span>`).join('')}
+      </div>`;
+  }
+
+  const dry = downstreamBlocks(b);
+  const downBlock = dry.length ? `<div class="sec-title"><b>下游关联</b><span>${dry.length} 个单元</span></div>
+    <table class="dt"><thead><tr><th>下游单元</th><th>工序</th><th>开始</th><th>物料</th><th>平均间隔</th></tr></thead><tbody>
+    ${dry.map(d => `<tr><td>${d.blk.no}</td><td>${LANE_MAP[d.blk.line].name} ${LANE_MAP[d.blk.line].code}</td>
+      <td>${mdhm(d.blk.start)}</td><td>${d.n}</td><td style="color:#e8b964">${gapTxt(d.gap)}</td></tr>`).join('')}
+    </tbody></table>` : '';
+
+  let table = '';
+  if (slabView){
+    const withDest = (b.kind === 'heat');
+    const total = b.items.length;
+    const tp = Math.max(1, Math.ceil(total / DT_PAGE));
+    const pg = Math.min(DW.page, tp);
+    const from = (pg - 1) * DT_PAGE, to = Math.min(from + DT_PAGE, total);
+    const rows = [];
+    for (let k = from; k < to; k++){
+      const it = b.items[k];
+      rows.push(`<tr>
+      <td>${it.id}</td>
+      <td><span class="cm" style="background:hsl(${CATMAP[it.cat].h} 62% 52%)"></span><span class="${b.mixed && k >= 6 ? 'mix' : ''}">${it.grade}</span></td>
+      <td>${it.th}×${it.wd}</td><td>${it.len.toFixed(1)}</td><td>${it.wt.toFixed(1)}</td>
+      <td>${sttHTML(detailStateOf(b, k))}</td>
+      <td>${withDest ? it.hsm.campNo : `<span style="color:${MODE_COLOR[it.mode]}">${MODE_NAME[it.mode]}</span>`}</td>
+    </tr>`);
+    }
+    table = `<table class="dt"><thead><tr>
+      <th>坯号</th><th>钢种</th><th>断面</th><th>定尺</th><th>单重</th><th>状态</th>${withDest ? '<th>去向</th>' : '<th>装炉</th>'}
+    </tr></thead><tbody>${rows.join('')}</tbody></table>` + dtPager(total, pg, tp);
+  } else {
+    const total = b.items.length;
+    const tp = Math.max(1, Math.ceil(total / DT_PAGE));
+    const pg = Math.min(DW.page, tp);
+    const from = (pg - 1) * DT_PAGE, to = Math.min(from + DT_PAGE, total);
+    const rows = [];
+    for (let k = from; k < to; k++){
+      const it = b.items[k];
+      rows.push(`<tr>
+      <td>${it.coil.id}</td>
+      <td><span class="cm" style="background:hsl(${CATMAP[it.cat].h} 62% 52%)"></span>${it.grade}</td>
+      <td>${it.coil.th.toFixed(2)}</td><td>${it.wd}</td><td>${it.coil.len}</td>
+      <td>${it.coil.wt.toFixed(1)}</td>
+      <td>${hhmm(b.start + k * (b.unitCycle || 3))}</td>
+      <td>${sttHTML(detailStateOf(b, k))}</td>
+    </tr>`);
+    }
+    table = `<table class="dt"><thead><tr>
+      <th>卷号</th><th>钢种</th><th>厚</th><th>宽</th><th>长</th><th>重</th><th>时刻</th><th>状态</th>
+    </tr></thead><tbody>${rows.join('')}</tbody></table>` + dtPager(total, pg, tp);
+  }
+
+  const totalW = b.items.reduce((s, i) => s + (slabView ? i.wt : (i.coil ? i.coil.wt : i.wt)), 0);
+  el('dwBody').innerHTML = `
+    <div class="stats">${stats.map(s => `<div class="stat"><div class="sk">${s[0]}</div><div class="sv">${s[1]}</div></div>`).join('')}</div>
+    ${actBlock}${modeBlock}${downBlock}
+    <div class="sec-title"><b>${b.kind === 'heat' ? '炉内铸坯明细' : (slabView ? '辊期铸坯明细' : '卷明细')}</b><span>合计 ${totalW.toFixed(0)} t ｜ ${b.items.length} ${unit}</span></div>
+    ${table}`;
+}
+/* 明细表分页器：tp<=1 时只显示行数不显示按钮 */
+function dtPager(total, pg, tp){
+  if (tp <= 1) return `<div class="dt-pager"><span class="dtp-info">共 ${total} 行</span></div>`;
+  const btn = (n, label, dis) => `<button class="dtp-btn${dis ? ' dis' : ''}" onclick="dwPage(${n})">${label}</button>`;
+  let nums = [];
+  const push = v => { if (!nums.includes(v)) nums.push(v); };
+  push(1);
+  for (let n = Math.max(2, pg - 1); n <= Math.min(tp - 1, pg + 1); n++) push(n);
+  if (tp > 1) push(tp);
+  let prev = 0, numBtn = '';
+  nums.forEach(n => {
+    if (n - prev > 1) numBtn += `<span class="dtp-gap">…</span>`;
+    numBtn += `<button class="dtp-btn num${n === pg ? ' on' : ''}" onclick="dwPage(${n})">${n}</button>`;
+    prev = n;
+  });
+  return `<div class="dt-pager"><span class="dtp-info">共 ${total} 行 · 每页 ${DT_PAGE} 行</span>
+    <span class="dtp-btns">${btn(pg - 1, '‹', pg <= 1)}${numBtn}${btn(pg + 1, '›', pg >= tp)}</span></div>`;
+}
+
+function openChainDrawer(s){
+  state.selChain = s; state.selBlock = null;
+  const lane = s.machine === 'CC-1' ? 'cc1' : (s.machine === 'CC-2' ? 'cc2' : 'cc3');
+  el('dwHead').innerHTML = `
+    <div class="kicker">单物料履历 · ${s.machine}</div>
+    <h3>${s.id}</h3>
+    <div class="meta">${s.grade} ｜ ${s.th}×${s.wd} ｜ ${s.wt.toFixed(1)} t ｜ ${MODE_NAME[s.mode]}</div>
+    <button class="dw-close" onclick="closeDrawer()">✕</button>`;
+
+  const nodes = [
+    { l:'连铸', key:lane, no:s.heatNo, st:s.ccStart, en:s.ccEnd, color:LANE_MAP[lane].color, sub:`坯号 ${s.id} · 第 ${s.k + 1} 支` },
+    { l:'热轧', key:'hsm', no:s.hsm.campNo, st:s.hsm.start, en:s.hsm.end, color:'#e3a53c', sub:`卷号 ${s.coil.id} · ${s.coil.th}×${s.wd}` },
+    { l:'酸轧', key:'pcm', no:s.pcm.campNo, st:s.pcm.start, en:s.pcm.end, color:'#34b58c', sub:`冷硬卷 ${s.roll.id} · ${s.roll.th}×${s.wd}` },
+    { l:'下游', key:s.down.line, no:s.down.blockNo, st:s.down.start, en:s.down.end, color:LANE_MAP[s.down.line].color, sub:`${LANE_MAP[s.down.line].name} ${LANE_MAP[s.down.line].code}` }
+  ];
+
+  /* 推导当前时刻所处的工序与状态 */
+  const now = ACT.nowMin;
+  let curProc = '', curState = null;
+  const activeNode = nodes.find(n => n.st <= now && now < n.en);
+  if (activeNode){
+    const lm = LANE_MAP[activeNode.key];
+    curProc = `${lm.name} ${lm.code}`;
+    curState = procState(activeNode.key, activeNode.st, activeNode.en);
+  } else if (now < nodes[0].st){
+    const lm = LANE_MAP[nodes[0].key];
+    curProc = `${lm.name} ${lm.code}`;
+    curState = procState(nodes[0].key, nodes[0].st, nodes[0].en);
+  } else if (now >= nodes[nodes.length - 1].en){
+    const last = nodes[nodes.length - 1];
+    const lm = LANE_MAP[last.key];
+    curProc = `${lm.name} ${lm.code}`;
+    curState = procState(last.key, last.st, last.en);
+  } else {
+    const nextIdx = nodes.findIndex(n => now < n.st);
+    const next = nodes[nextIdx] || nodes[nodes.length - 1];
+    const lm = LANE_MAP[next.key];
+    curProc = `${lm.name} ${lm.code}`;
+    const waitInfo = next.key === 'hsm'
+      ? { k:'待装炉', c:'#7c8ea6' }
+      : (next.key === 'pcm' ? { k:'待酸轧', c:'#e3a53c' } : { k:'待上料', c:'#34b58c' });
+    curState = waitInfo;
+  }
+
+  let html = `<div class="stats">
+    <div class="stat"><div class="sk">装炉方式</div><div class="sv" style="color:${MODE_COLOR[s.mode]}">${MODE_NAME[s.mode]}（DT ${Math.round(s.hsm.gap)} min）</div></div>
+    <div class="stat"><div class="sk">全流程周期</div><div class="sv">${((s.down.end - s.ccStart) / 60).toFixed(1)} h</div></div>
+    <div class="stat span2"><div class="sk">当前工序 / 状态</div><div class="sv"><span>${curProc}</span>${sttHTML(curState, true)}</div></div>
+  </div>`;
+
+  html += `<div class="sec-title"><b>工艺履历</b><span>${nodes.length} 工序</span></div><div class="route">`;
+  nodes.forEach((n, i) => {
+    html += `<div class="route-row"><div class="route-l">${n.l}</div><div>
+      <div class="rnode" style="--nc:${n.color}">
+        <div class="rn-t"><b>${n.no}</b><span>${mdhm(n.st)} → ${hhmm(n.en)}</span></div>
+        <div class="rn-s">${sttHTML(procState(n.key, n.st, n.en))} ${n.sub} · 加工 ${(n.en - n.st).toFixed(1)} min</div>
+      </div></div></div>`;
+    if (i < nodes.length - 1){
+      html += `<div class="route-row"><div class="route-l"></div><div class="rwait">等待 ${gapTxt(nodes[i + 1].st - n.en).replace('+', '')}（含物流/库区）</div></div>`;
+    }
+  });
+  html += `</div>`;
+
+  el('dwBody').innerHTML = html;
+  el('drawer').classList.add('open');
+  renderLanesColoring();
+  renderLink();
+}
+
+/* 关闭浮框不清选中：已展示的连线保留 */
+function closeDrawer(){
+  el('drawer').classList.remove('open'); el('drawerMask').classList.remove('open');
+}
+window.closeDrawer = closeDrawer;
+
+/* 取消选中（清空连线与高亮） */
+function clearSel(){
+  if (!state.selBlock && !state.selChain) return;
+  state.selBlock = null; state.selChain = null;
+  renderLanesColoring();
+  renderLink();
+}
+
+/* 重新着色（选中态） */
+function renderLanesColoring(){
+  document.querySelectorAll('.block').forEach(n => {
+    n.classList.toggle('active', !!(state.selBlock && state.selBlock.id === n.dataset.id));
+  });
+  document.querySelectorAll('.item').forEach(n => {
+    n.classList.toggle('on', !!(state.selChain && state.selChain.id === n.dataset.cid));
+  });
+}
+
+/* 长块标签贴边：标签放在独立浮层（不受块 overflow 裁剪），滚动时保持在可视区左侧 */
+function renderLabels(){
+  /* 块文案已在 blockHTML 内渲染，浮层不再重复 */
+  el('labelLayer').innerHTML = '';
+}
+/* 偏差判定：返回 null（正常）或 { level:'warn'|'alert', label } */
+function devStatusOf(b){
+  const a = b.act;
+  if (!a || a.state === 'future') return null;
+  if (a.state === 'wait') return { level:'alert', label:'迟未开工' };
+  const timeLate = a.tdev > 10;
+  const qtyShort = a.qdev <= -1;
+  if (!timeLate && !qtyShort) return null;
+  const level = (a.tdev > 30 || a.qdev <= -2) ? 'alert' : 'warn';
+  const parts = [];
+  if (timeLate) parts.push(`时间 ${sg(a.tdev, 'min')}`);
+  if (qtyShort) parts.push(`产量 ${sg(a.qdev, (b.kind === 'heat' || b.line === 'hsm') ? '支' : '卷')}`);
+  return { level, label: parts.join(' · ') };
+}
+const ALARM_SVG = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 1.8L14.6 13.5H1.4L8 1.8Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 6V9.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="11.8" r=".85" fill="currentColor"/></svg>';
+
+/* 实绩层：过去区底色 + 每块的实际执行条 + 偏差报警图标 */
+function renderActual(){
+  const layer = el('actLayer');
+  const shade = el('pastShade');
+  const nowMin = ACT.nowMin, px = state.pxMin;
+  const showPlanLayers = state.mode === 'plan' || state.mode === 'overview';
+
+  if (showPlanLayers && nowMin > 0 && nowMin <= SPAN){
+    const ws = pastWinStart();
+    shade.style.display = 'block';
+    shade.style.left = (LANE_W + ws * px) + 'px';
+    shade.style.width = Math.round((nowMin - ws) * px) + 'px';
+    shade.style.height = totalLanesHeight() + 'px';
+  } else {
+    shade.style.display = 'none';
+  }
+
+  if (!showPlanLayers){ layer.innerHTML = ''; return; }
+
+  /* 实绩进度横条已移除：完成进度只以块内百分比展示 */
+  layer.innerHTML = '';
+}
+
+/* 底部滚动：计划与实绩的产量偏差 / 时间偏差 */
+function sg(n, unit, dg){
+  const v = (n >= 0 ? '+' : '') + (dg ? n.toFixed(dg) : Math.round(n));
+  return v + (unit || '');
+}
+function renderTicker(){
+  const a = ACT;
+  const doneRate = a.planQ ? a.outQ / a.planQ * 100 : 0;
+  const qdev = a.outQ - (a.expectQ || 0);
+  const qpct = a.expectQ ? qdev / a.expectQ * 100 : 0;
+  const items = [];
+
+  items.push(`<div class="tk-item"><i>全流程</i>计划完成率 <b>${doneRate.toFixed(1)}%</b> · 实绩 ${a.outQ} / 计划 ${a.planQ} 件</div>`);
+  items.push(`<div class="tk-item"><i>产量偏差</i><b class="${qdev < 0 ? 'neg' : 'pos'}">${sg(qdev, ' 件')}</b> · 应完成 ${a.expectQ} 件，偏差率 <b class="${qpct < 0 ? 'neg' : 'pos'}">${sg(qpct, '%', 1)}</b></div>`);
+  items.push(`<div class="tk-item"><i>时间偏差</i><b class="${a.tdevAvg > 0 ? 'neg' : 'pos'}">平均 ${sg(a.tdevAvg, ' min')}</b> · 滞后单元 ${Object.values(BLOCK_MAP).filter(b => b.act && b.act.state !== 'future' && b.act.tdev > 15).length} 个</div>`);
+  items.push(`<div class="tk-item"><i>执行状态</i>已完工 <b>${a.done}</b> · 进行中 <b class="warn">${a.running}</b> · 迟未开工 <b class="${a.wait ? 'neg' : ''}">${a.wait}</b></div>`);
+
+  LANES.forEach(l => {
+    const L = a.byLane[l.key];
+    if (!L || !L.blocks) return;
+    const r = L.plan ? L.out / L.plan * 100 : 0;
+    items.push(`<div class="tk-item"><i>${l.code}</i>完成 <b>${r.toFixed(0)}%</b> · 产出 ${L.out}/${L.plan}</div>`);
+  });
+
+  a.items.slice(0, 14).forEach(b => {
+    const x = b.act;
+    const u = (b.kind === 'heat' || b.line === 'hsm') ? '支' : '卷';
+    const word = x.state === 'wait' ? '迟未开工' : (x.state === 'running' ? '进行中' : (x.tdev > 15 ? '完工滞后' : (x.tdev < -15 ? '提前完工' : '准点完工')));
+    items.push(`<div class="tk-item"><i>${LANE_MAP[b.line].code} ${b.no}</i>${word} · 完成 <b>${(x.rate * 100).toFixed(0)}%</b> ·
+      时间 <b class="${x.tdev > 0 ? 'neg' : 'pos'}">${sg(x.tdev, 'min')}</b> ·
+      产量 <b class="${x.qdev < 0 ? 'neg' : 'pos'}">${sg(x.qdev, u)}</b></div>`);
+  });
+
+  const html = items.join('');
+  el('tkTrack').innerHTML = html + html;    // 复制一份，实现无缝循环
+  el('tkNow').textContent = '现在 ' + hhmm(a.nowMin);
+}
+
+function stickLabels(){
+  if (state.mode !== 'plan' && state.mode !== 'overview') return;
+  const sc = el('scroll');
+  const sl = sc.scrollLeft, vw = sc.clientWidth;
+  const visL = sl + LANE_W + 6, visR = sl + vw - 4;
+  document.querySelectorAll('.ov-lbl').forEach(l => {
+    const x = parseFloat(l.dataset.x) || 0;
+    const w = parseFloat(l.dataset.w) || 0;
+    const maxLeft = x + w - 78;
+    if (maxLeft < visL || x > visR){ l.style.visibility = 'hidden'; return; }
+    l.style.visibility = '';
+    l.style.left = Math.min(Math.max(x, visL), maxLeft).toFixed(0) + 'px';
+  });
+}
+let stickRaf = 0;
+el('scroll').addEventListener('scroll', () => {
+  if (stickRaf) return;
+  stickRaf = requestAnimationFrame(() => { stickRaf = 0; stickLabels(); });
+});
+
+/* ==================== 主渲染 ==================== */
+function renderAxisCorner(){
+  const corner = el('axisCorner');
+  if (!corner) return;
+  if (state.mode === 'overview'){
+    corner.classList.add('is-overview');
+    corner.innerHTML = `<div class="ac-main"><div class="ac1">工序 / 产线</div></div>
+      <div class="ac-sub"><div class="ac1">单元 / 物料</div></div>`;
+  } else {
+    corner.classList.remove('is-overview');
+    corner.innerHTML = `<div class="ac1">工序 / 产线</div>`;
+  }
+}
+
+function render(){
+  fitRows();
+  LANE_W = state.mode === 'overview' ? LANE_W_OV : LANE_W_SINGLE;
+  const W = Math.round(SPAN * state.pxMin);
+  const canvas = el('canvas');
+  el('scroll').classList.toggle('is-overview', state.mode === 'overview');
+  canvas.style.setProperty('--laneW', LANE_W + 'px');
+  canvas.style.setProperty('--W', W + 'px');
+  canvas.style.setProperty('--gridW', (state.grid * state.pxMin) + 'px');
+  canvas.style.setProperty('--gridW6', (state.grid * 6 * state.pxMin) + 'px');
+  canvas.style.width = (LANE_W + W) + 'px';
+  canvas.style.height = (AXIS_H + totalLanesHeight()) + 'px';
+  renderAxisCorner();
+  renderAxis(W);
+  renderLanes(W);
+  applyFilter();
+  renderLink();
+  renderLabels();
+  renderActual();
+  renderWip();
+}
+
+/* ==================== 交互 ==================== */
+const scroll = el('scroll');
+
+function tipKpi(idx){
+  const c = KPI_CARDS[idx];
+  if (!c) return '';
+  const F = (k, v) => `<div class="t-row"><span style="white-space:nowrap">${k}</span>${v}</div>`;
+  const grid = c.detail
+    ? `<div class="t-grid">${c.detail.map(d => F(d.label, d.val)).join('')}</div>`
+    : '';
+  return `<div class="t-h">${c.k}<span class="badge">${c.grp}</span></div>
+    <div class="t-sub">${c.desc || ''}</div>${grid}`;
+}
+
+/* 复盘执行卡 hover：浮卡内展示每个工序的对应数据 */
+el('kpis').addEventListener('mouseover', e => {
+  const card = e.target.closest('.kpi');
+  if (card && KPI_CARDS[card.dataset.kpi] && KPI_CARDS[card.dataset.kpi].detail) showTip(tipKpi(card.dataset.kpi), e);
+});
+el('kpis').addEventListener('mousemove', e => { if (tipOn) moveTip(e); });
+el('kpis').addEventListener('mouseout', e => {
+  const card = e.target.closest('.kpi');
+  if (card && (!e.relatedTarget || !e.relatedTarget.closest || !e.relatedTarget.closest('.kpi'))) hideTip();
+});
+
+el('wip').addEventListener('mouseover', e => {
+  const card = e.target.closest('.wip-item');
+  if (card){ const html = tipWip(card.dataset.wip); if (html) showTip(html, e); }
+});
+el('wip').addEventListener('mousemove', e => { if (tipOn) moveTip(e); });
+el('wip').addEventListener('mouseout', e => {
+  const card = e.target.closest('.wip-item');
+  if (card && (!e.relatedTarget || !e.relatedTarget.closest || !e.relatedTarget.closest('.wip-item'))) hideTip();
+});
+
+const MODE_DESC = {
+  DHCR:'铸完至热轧装炉间隔 ≤ 75 min（直接热装）',
+  HCR:'铸完至热轧装炉间隔 75 min ~ 10 h（热装）',
+  CCR:'铸完至热轧装炉间隔 > 10 h（冷装）'
+};
+el('hsItems').addEventListener('mouseover', e => {
+  const card = e.target.closest('.hs-item');
+  if (!card) return;
+  const m = card.dataset.mode;
+  const isDay = card.classList.contains('is-day');
+  const tot = MODE_STAT.DHCR + MODE_STAT.HCR + MODE_STAT.CCR || 1;
+  const scope = isDay ? '当日实绩（今日已入炉）' : '全流程累计';
+  const cnt = isDay ? MODE_DAY[m] : MODE_STAT[m];
+  const den = isDay ? (MODE_DAY.tot || 1) : tot;
+  showTip(`<div class="t-h">${MODE_NAME[m]}率 · ${scope}<span class="badge">${isDay && !MODE_DAY.tot ? '—' : (cnt / den * 100).toFixed(1) + '%'}</span></div>
+    <div class="t-row"><span>${isDay ? '今日入炉 / 当日合计' : '装炉支数 / 累计'}</span>${cnt} / ${isDay ? MODE_DAY.tot : tot} 支</div>`, e);
+});
+el('hsItems').addEventListener('mousemove', e => { if (tipOn) moveTip(e); });
+el('hsItems').addEventListener('mouseout', e => {
+  const card = e.target.closest('.hs-item');
+  if (card && (!e.relatedTarget || !e.relatedTarget.closest || !e.relatedTarget.closest('.hs-item'))) hideTip();
+});
+
+/* 产线列百分比：进入即弹提示（原生 title 有 ~1s 延迟且样式不可控，改为即时悬浮框） */
+const TIP_HOST_SEL = '.kpi,.wip-item,.hs-item,.block,.item,.dev-alarm';
+document.addEventListener('mouseover', e => {
+  const rate = e.target.closest && e.target.closest('.ov-rate');
+  if (rate && !e.target.closest(TIP_HOST_SEL) && rate.dataset.tip) showTip(`<div class="t-h">${rate.dataset.tip.split(' · ')[0]}<span class="badge">当日完成率</span></div><div class="t-sub">${rate.dataset.tip.split(' · ').slice(1).join(' · ')}</div>`, e);
+});
+document.addEventListener('mousemove', e => { if (tipOn && e.target.closest && e.target.closest('.ov-rate')) moveTip(e); });
+document.addEventListener('mouseout', e => {
+  const rate = e.target.closest && e.target.closest('.ov-rate');
+  if (rate && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('.ov-rate'))) hideTip();
+});
+
+el('lanes').addEventListener('mouseover', e => {
+  const node = e.target.closest('.block');
+  if (node){ showTip(tipBlock(BLOCK_MAP[node.dataset.id]), e); return; }
+  const it = e.target.closest('.item');
+  if (it){ showTip(tipItem(CHAIN_MAP[it.dataset.cid]), e); }
+});
+el('lanes').addEventListener('mousemove', e => { if (tipOn) moveTip(e); });
+el('lanes').addEventListener('mouseout', e => {
+  const t = e.target.closest('.block, .item');
+  if (t && (!e.relatedTarget || !e.relatedTarget.closest || !e.relatedTarget.closest('.block, .item'))) hideTip();
+});
+el('lanes').addEventListener('click', e => {
+  if (state.moved) return;
+  const node = e.target.closest('.block');
+  if (node){ hideTip(); openBlockDrawer(BLOCK_MAP[node.dataset.id]); return; }
+  const it = e.target.closest('.item');
+  if (it){ hideTip(); openChainDrawer(CHAIN_MAP[it.dataset.cid]); return; }
+  clearSel();   // 点击空白区域取消连线展示
+});
+
+el('actLayer').addEventListener('mouseover', e => {
+  const al = e.target.closest('.dev-alarm');
+  if (al){ const b = BLOCK_MAP[al.dataset.bid]; if (b) showTip(tipBlock(b), e); }
+});
+el('actLayer').addEventListener('mousemove', e => { if (tipOn) moveTip(e); });
+el('actLayer').addEventListener('mouseout', e => {
+  const al = e.target.closest('.dev-alarm');
+  if (al && (!e.relatedTarget || !e.relatedTarget.closest || !e.relatedTarget.closest('.dev-alarm'))) hideTip();
+});
+el('actLayer').addEventListener('click', e => {
+  if (state.moved) return;
+  const al = e.target.closest('.dev-alarm');
+  if (al){ const b = BLOCK_MAP[al.dataset.bid]; if (b){ hideTip(); openBlockDrawer(b); } }
+});
+
+scroll.addEventListener('mousedown', e => {
+  if (e.target.closest('.block, .item, .dev-alarm')) return;
+  state.drag = { x: e.clientX, left: scroll.scrollLeft };
+  state.moved = false;
+  scroll.style.cursor = 'grabbing';
+});
+window.addEventListener('mousemove', e => {
+  if (!state.drag) return;
+  const dx = e.clientX - state.drag.x;
+  if (Math.abs(dx) > 4) state.moved = true;
+  scroll.scrollLeft = state.drag.left - dx;
+});
+window.addEventListener('mouseup', () => {
+  if (state.drag){ state.drag = null; scroll.style.cursor = ''; setTimeout(() => state.moved = false, 60); }
+});
+
+/* 视图模式 */
+el('modeSeg').querySelectorAll('button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    el('modeSeg').querySelectorAll('button').forEach(b => b.classList.remove('on'));
+    btn.classList.add('on');
+    state.mode = btn.dataset.mode;
+    closeDrawer(); clearSel();
+    hideTip();
+    if (state.mode === 'item'){
+      state.grid = 5;
+      state.cellPx = 34;
+      syncSeg('gridSeg', 'grid', '5');
+    } else {
+      state.grid = 60;
+      state.cellPx = 34;
+      syncSeg('gridSeg', 'grid', '60');
+    }
+    syncPx();
+    render();
+    if (state.mode === 'item'){
+      gotoActual();              // 单物料视图先定位到"现在"附近的实绩段
+    } else {
+      scroll.scrollLeft = 0;
+    }
+  });
+});
+function syncSeg(id, attr, val){
+  el(id).querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset[attr] === val));
+}
+
+/* 时间锚点：切换粒度/缩放时保持视窗中心的时间不变 */
+function centerMin(){
+  return (scroll.scrollLeft + scroll.clientWidth / 2 - LANE_W) / state.pxMin;
+}
+function applyCenter(t){
+  if (t == null) return;
+  scroll.scrollLeft = Math.max(0, LANE_W + t * state.pxMin - scroll.clientWidth / 2);
+}
+
+/* 网格粒度：格子像素宽恒定，只改"一格代表的时间"，块随之伸缩 */
+el('gridSeg').querySelectorAll('button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    el('gridSeg').querySelectorAll('button').forEach(b => b.classList.remove('on'));
+    btn.classList.add('on');
+    state.grid = Number(btn.dataset.grid);
+    syncPx();
+    render();
+    gotoNow();   // 切换网格后默认定位到当前时间
+  });
+});
+
+/* 复盘时长选择器：切换统计窗口与甘特图实绩区范围 */
+el('pastSeg').querySelectorAll('button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    if (Number(btn.dataset.past) === PAST_H) return;
+    PAST_H = Number(btn.dataset.past);
+    syncSeg('pastSeg', 'past', String(PAST_H));
+    applyPastWindow();
+    buildActuals();
+    renderKPI();
+    render();
+    gotoNow();
+  });
+});
+
+/* 连线显示/隐藏（开关） */
+el('swLink').addEventListener('change', () => {
+  state.link = el('swLink').checked;
+  renderLink();
+});
+
+/* 定位/重置 */
+function gotoActual(){
+  const t = Math.max(0, ACT.nowMin - 70);
+  scroll.scrollLeft = Math.max(0, LANE_W + t * state.pxMin - 60);
+}
+function gotoNow(){
+  const nowMin = (Date.now() - START.getTime()) / 60000;
+  if (nowMin < 0 || nowMin > SPAN) return;
+  scroll.scrollLeft = Math.max(0, LANE_W + nowMin * state.pxMin - scroll.clientWidth / 2 + 160);
+}
+el('btnNow').addEventListener('click', gotoNow);
+el('btnReset').addEventListener('click', () => {
+  state.filter.clear(); state.mixOnly = false;
+  el('legend').querySelectorAll('.chip.on').forEach(c => c.classList.remove('on'));
+  closeDrawer(); clearSel();
+  render();
+  if (state.mode === 'item') gotoActual();
+  else scroll.scrollLeft = 0;
+});
+
+/* 尺寸自适应：窗口变化时重算行高，保持一屏 */
+window.addEventListener('resize', () => { render(); stickLabels(); });
+
+/* 时钟 */
+function tickClock(){
+  const d = new Date();
+  const week = '日一二三四五六'[d.getDay()];
+  el('liveClock').textContent =
+    d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
+    ' 星期' + week + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+  renderNow();
+}
+
+/* ==================== 启动 ==================== */
+FUTURE_HORIZON = Math.max(...Object.values(BLOCK_MAP).map(b => b.start + b.dur))
+  - (Date.now() - START.getTime()) / 60000;
+applyPastWindow();          // 切到默认 4h 窗口：时间轴与块坐标整体平移
+ACT_SEED = _seed;
+buildActuals();
+renderLegend();
+renderKPI();
+render();
+tickClock();
+setInterval(tickClock, 1000);
+scroll.scrollLeft = LANE_W + ((Date.now() - START.getTime()) / 60000) * state.pxMin - scroll.clientWidth / 2 + 160;
+/* 首帧布局稳定后重算行高，确保泳道铺满甘特区 */
+requestAnimationFrame(() => requestAnimationFrame(() => render()));
+</script>
+</body>
+</html>
